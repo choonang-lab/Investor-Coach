@@ -31,6 +31,8 @@ no live market data (the user types prices in).
   triage call (`~/investment-dashboard/triage/README.md`). Watch has its own fields (author check in `variant`, "What wakes
   it up?" in `kill`, shown as "Wakes up if") and a confidence slider (`p`). Both are reviewed at 30/90/365 days; edge counts a
   rising price for Watch (dir 1) and a falling one for Set aside. Book shows them under **Ideas**. Type ids stay `pass`/`watch`.
+  A fold-out "The 6 triage questions" card (`TRIAGE_Q`, `triageCard`, v10) sits at the top of both idea forms, each question naming
+  the box its answer goes in; open until 3 ideas are logged, folded after.
 - **Today**: daily check-in (state, urge, rotating prompt), rule of the day (Leitner boxes, weighted toward
   the categories of mistakes tagged in reviews), nudges (reviews due, framework gaps, size/conviction
   mismatch, stale theses, idea cap).

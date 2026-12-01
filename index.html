@@ -153,7 +153,7 @@ ol.steps li{margin:5px 0}
 <nav id="tabbar"></nav>
 <div id="toast"></div>
 <script>
-const BUILD = 'v9';
+const BUILD = 'v10';
 const KEY = 'ic_data';
 const GHKEY = 'ic_gh';
 const DIRTY = 'ic_dirty';
@@ -742,6 +742,20 @@ const TYPE_D = { buy: 'Open a new position', add: 'Increase one I own', trim: 'R
 const SIDE = { buy: 'in', add: 'in', trim: 'out', sell: 'out', hold: 'hold', pass: 'none', watch: 'none' };
 const TITLE = { buy: 'Log a buy', add: 'Log an add', trim: 'Log a trim', sell: 'Log a sale', hold: 'Re-check a holding', pass: 'Set an idea aside', watch: 'Dive or watch an idea' };
 const LOGL = { buy: 'Log the buy', add: 'Log the add', trim: 'Log the trim', sell: 'Log the sale', hold: 'Log the hold', pass: 'Set it aside', watch: 'Add to my ideas' };
+const TRIAGE_Q = [
+  ['What has to happen for this to pay, and who has to do it?', 'Mechanism (signed or forced) · Intent (someone still has to choose) · Business (operations do the work)', 'Start of the idea box: [SSI · Mechanism]'],
+  ['Rough maths at today\u2019s price', 'Upside if right ~%, downside if wrong ~%, odds ~%', 'The idea box'],
+  ['Does it fit my system?', 'Within my edge? A free core or speculative slot? Room in the group budget?', 'Not logged. A no usually means Set aside'],
+  ['\u201cThis only works if ___\u201d', 'The one fact everything depends on, and where to check it', 'The idea box'],
+  ['What would the author have to be wrong about?', 'One line', 'Dive or Watch: its own box. Set aside: end of the idea box'],
+  ['My call', 'Dive, Watch or Set aside · confidence · minutes spent', 'The button you picked, the Confidence slider, and (14 min) at the end of the idea box']
+];
+function triageCard() {
+  const n = decs().filter((d) => d.type === 'pass' || d.type === 'watch').length;
+  return '<details class="card"' + (n < 3 ? ' open' : '') + '><summary><b>The 6 triage questions</b><span class="when">about 15 minutes · answer while you read</span></summary>' +
+    TRIAGE_Q.map((q, i) => '<div style="margin-top:10px"><div class="small"><b>' + (i + 1) + '. ' + esc(q[0]) + '</b></div><div class="when">' + esc(q[1]) + '</div><div class="small mute">\u2192 ' + esc(q[2]) + '</div></div>').join('') +
+    '<div class="when" style="margin-top:10px">Then send Claude only the link, not your card.</div></details>';
+}
 const KICK = { in: 'Before you buy', out: 'Before you sell', hold: 'Before you hold', none: 'Triage call' };
 const P_LBL = { buy: 'How likely is the thesis to play out', add: 'How likely is the thesis to play out', trim: 'How likely is selling now to be right', sell: 'How likely is selling now to be right', hold: 'How likely is holding at this size to be right', pass: 'How likely is setting it aside to be right', watch: 'How likely is this idea to pay off' };
 const PRE_SELL = ['s1', 's2', 's3', 'i2', 's9'];
@@ -872,6 +886,7 @@ function vDecide() {
   }
   let h = '<div class="kicker">' + KICK[side] + '</div><div class="h2">' + TITLE[ty] + '</div><div class="small mute" style="margin-bottom:12px">Write it before you do it. Memory rewrites the reasons afterwards.</div>';
   const ed = F.editId && D.decisions[F.editId];
+  if (side === 'none' && !ed) h += triageCard();
   if (ed) h += '<div class="note info small">Editing the decision logged ' + fmtTime(ed.at) + '. Everything can be changed until ' + fmtTime(editCloses(ed)) + '; after that only the facts.</div>';
 
   h += '<div class="card"><div class="typegrid">' + TYPE_ORDER.map((id) => '<button class="' + (ty === id ? 'on' : '') + '" data-act="fset" data-k="type" data-v="' + id + '">' + T(id).t + '</button>').join('') + '</div>' +
