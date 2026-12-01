@@ -153,7 +153,7 @@ ol.steps li{margin:5px 0}
 <nav id="tabbar"></nav>
 <div id="toast"></div>
 <script>
-const BUILD = 'v8';
+const BUILD = 'v9';
 const KEY = 'ic_data';
 const GHKEY = 'ic_gh';
 const DIRTY = 'ic_dirty';
@@ -433,9 +433,10 @@ const TYPES = [
   { id: 'hold', t: 'Hold', dir: 1 },
   { id: 'trim', t: 'Trim', dir: -1, trade: true },
   { id: 'sell', t: 'Sell', dir: -1, trade: true },
-  { id: 'pass', t: 'Pass', dir: -1 },
-  { id: 'watch', t: 'Watch', dir: 0 }
+  { id: 'pass', t: 'Set aside', dir: -1 },
+  { id: 'watch', t: 'Watch', dir: 1 }
 ];
+function killLbl(d) { return d.type === 'watch' ? 'Wakes up if' : 'Kill if'; }
 function T(id) { return TYPES.find((x) => x.id === id) || TYPES[0]; }
 const HELD = ['buy', 'add', 'hold', 'trim'];
 const FW = ['BUY', 'ADD', 'HOLD', 'INDETERMINATE', 'TRIM', 'EXIT', 'PASS'];
@@ -558,7 +559,7 @@ function streak() { let s = todayStr(); if (!checked(s)) s = addDays(s, -1); let
 function dueList() {
   const t = todayStr(), out = [];
   decs().forEach((d) => {
-    if (d.status !== 'done' || d.type === 'watch') return;
+    if (d.status !== 'done') return;
     CHECKS.forEach((n) => { const date = addDays(d.date, n); if (date <= t && !(d.cps && d.cps[n])) out.push({ d, n, date }); });
   });
   return out.sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -729,19 +730,20 @@ function vToday() {
 }
 
 /* ---------- Decide ---------- */
-const TYPE_ORDER = ['buy', 'add', 'trim', 'sell', 'hold', 'pass', 'watch'];
+const TYPE_ORDER = ['pass', 'watch', 'buy', 'add', 'trim', 'sell', 'hold'];
 const TYPE_GROUPS = [
+  { t: 'A new idea', sub: 'Your triage call on a newsletter post or your own find. Logged so the call can be scored at 30, 90 and 365 days.', ids: ['pass', 'watch'] },
   { t: 'Put money in', ids: ['buy', 'add'] },
   { t: 'Take money out', ids: ['trim', 'sell'] },
-  { t: 'Re-check what I own', ids: ['hold'] },
-  { t: 'No position', ids: ['pass', 'watch'] }
+  { t: 'Re-check what I own', ids: ['hold'] }
 ];
-const TYPE_D = { buy: 'Open a new position', add: 'Increase one I own', trim: 'Reduce one I own', sell: 'Exit completely', hold: 'Keep it as it is, and say why', pass: 'Decide not to buy', watch: 'Follow it for later' };
+const PICK_T = { pass: 'Set aside', watch: 'Dive or Watch' };
+const TYPE_D = { buy: 'Open a new position', add: 'Increase one I own', trim: 'Reduce one I own', sell: 'Exit completely', hold: 'Keep it as it is, and say why', pass: 'Not for me (most ideas end here)', watch: 'Worth a deeper look now, or wait for a price or event' };
 const SIDE = { buy: 'in', add: 'in', trim: 'out', sell: 'out', hold: 'hold', pass: 'none', watch: 'none' };
-const TITLE = { buy: 'Log a buy', add: 'Log an add', trim: 'Log a trim', sell: 'Log a sale', hold: 'Re-check a holding', pass: 'Log a pass', watch: 'Add to watch list' };
-const LOGL = { buy: 'Log the buy', add: 'Log the add', trim: 'Log the trim', sell: 'Log the sale', hold: 'Log the hold', pass: 'Log the pass', watch: 'Add to watch list' };
-const KICK = { in: 'Before you buy', out: 'Before you sell', hold: 'Before you hold', none: 'Before you pass' };
-const P_LBL = { buy: 'How likely is the thesis to play out', add: 'How likely is the thesis to play out', trim: 'How likely is selling now to be right', sell: 'How likely is selling now to be right', hold: 'How likely is holding at this size to be right', pass: 'How likely is passing to be right' };
+const TITLE = { buy: 'Log a buy', add: 'Log an add', trim: 'Log a trim', sell: 'Log a sale', hold: 'Re-check a holding', pass: 'Set an idea aside', watch: 'Dive or watch an idea' };
+const LOGL = { buy: 'Log the buy', add: 'Log the add', trim: 'Log the trim', sell: 'Log the sale', hold: 'Log the hold', pass: 'Set it aside', watch: 'Add to my ideas' };
+const KICK = { in: 'Before you buy', out: 'Before you sell', hold: 'Before you hold', none: 'Triage call' };
+const P_LBL = { buy: 'How likely is the thesis to play out', add: 'How likely is the thesis to play out', trim: 'How likely is selling now to be right', sell: 'How likely is selling now to be right', hold: 'How likely is holding at this size to be right', pass: 'How likely is setting it aside to be right', watch: 'How likely is this idea to pay off' };
 const PRE_SELL = ['s1', 's2', 's3', 'i2', 's9'];
 const PRE_HOLD = ['s1', 's3', 'm5', 'a14', 'm6', 'i7'];
 function preFor(ty) {
@@ -845,8 +847,9 @@ function planCard(F) {
 const THESIS_LBL = {
   buy: ['Thesis in one line', 'Why this, why now, at this price'], add: ['Why add now?', 'What changed since the last decision'],
   hold: ['Why hold at this size?', 'The thesis as it stands today'], trim: ['What changed, or why is the size wrong?', 'One line: a fact or a number, not the price move'],
-  sell: ['Why exit completely?', 'Thesis broken? Better idea? Be honest'], pass: ['Why pass?', 'What would have to change for a yes'],
-  watch: ['What would make this a buy?', 'The price or event that turns it on']
+  sell: ['Why exit completely?', 'Thesis broken? Better idea? Be honest'],
+  pass: ['The idea, and why I set it aside', '[SSI · Mechanism] what has to happen, rough upside/downside, "only works if…", what the author would have to be wrong about (14 min)'],
+  watch: ['The idea in one line', '[SSI · Mechanism] what has to happen and who does it, rough upside/downside, "only works if…" (14 min)']
 };
 function ftext(k, label, ph, multi) {
   const v = esc(draft[k] || '');
@@ -864,10 +867,10 @@ function vDecide() {
   const F = draft, ty = F.type, side = SIDE[ty], on = (list) => list.includes(ty), port = portVal();
   if (!ty || !side) {
     return '<div class="kicker">Before you act</div><div class="h2">What are you deciding?</div><div class="small mute" style="margin-bottom:4px">Write it before you do it. Memory rewrites the reasons afterwards.</div>' +
-      TYPE_GROUPS.map((g) => '<h3 class="sec">' + g.t + '</h3><div class="card">' + g.ids.map((id) =>
-        '<div class="check" data-act="fset" data-k="type" data-v="' + id + '"><div class="lbl"><b>' + T(id).t + '</b><div class="when">' + TYPE_D[id] + '</div></div><span class="mute">›</span></div>').join('') + '</div>').join('');
+      TYPE_GROUPS.map((g) => '<h3 class="sec">' + g.t + '</h3>' + (g.sub ? '<div class="when" style="margin:-4px 0 6px">' + g.sub + '</div>' : '') + '<div class="card">' + g.ids.map((id) =>
+        '<div class="check" data-act="fset" data-k="type" data-v="' + id + '"><div class="lbl"><b>' + (PICK_T[id] || T(id).t) + '</b><div class="when">' + TYPE_D[id] + '</div></div><span class="mute">›</span></div>').join('') + '</div>').join('');
   }
-  let h = '<div class="kicker">' + (ty === 'watch' ? 'Before you watch' : KICK[side]) + '</div><div class="h2">' + TITLE[ty] + '</div><div class="small mute" style="margin-bottom:12px">Write it before you do it. Memory rewrites the reasons afterwards.</div>';
+  let h = '<div class="kicker">' + KICK[side] + '</div><div class="h2">' + TITLE[ty] + '</div><div class="small mute" style="margin-bottom:12px">Write it before you do it. Memory rewrites the reasons afterwards.</div>';
   const ed = F.editId && D.decisions[F.editId];
   if (ed) h += '<div class="note info small">Editing the decision logged ' + fmtTime(ed.at) + '. Everything can be changed until ' + fmtTime(editCloses(ed)) + '; after that only the facts.</div>';
 
@@ -890,8 +893,10 @@ function vDecide() {
       ftext('kill', 'Kill criteria: what would prove me wrong?', 'Specific and checkable: a number, a date, an event', true) + '</div>';
   } else {
     h += '<div class="card"><div class="ch">The thinking</div>' + ftext('thesis', THESIS_LBL[ty][0], THESIS_LBL[ty][1], true) +
-      (on(['buy', 'add', 'watch']) ? ftext('variant', 'What does the market believe, and why is it wrong?', 'No variant view, no edge', true) : '') +
-      (on(['buy', 'add', 'watch']) ? ftext('kill', 'Kill criteria: what would prove me wrong?', 'Specific and checkable: a number, a date, an event', true) : '') +
+      (on(['buy', 'add']) ? ftext('variant', 'What does the market believe, and why is it wrong?', 'No variant view, no edge', true) : '') +
+      (on(['buy', 'add']) ? ftext('kill', 'Kill criteria: what would prove me wrong?', 'Specific and checkable: a number, a date, an event', true) : '') +
+      (ty === 'watch' ? ftext('variant', 'What would the author have to be wrong about?', 'One line', true) +
+        ftext('kill', 'What wakes it up?', 'Dive: what I check first. Watch: a price or an event, e.g. below $12, or the vote on 3 Feb', true) : '') +
       (on(['buy', 'add']) ? '<details' + (F.premortem ? ' open' : '') + '><summary class="q">+ Pre-mortem (recommended)</summary>' + ftext('premortem', 'It is two years later and this lost half. What happened?', '', true) + '</details>' : '') + '</div>';
   }
 
@@ -903,8 +908,8 @@ function vDecide() {
       '<div class="q">What the numbers say</div><div id="calc">' + sellCalc(F) + '</div></div>';
   }
 
-  if (ty !== 'watch') {
-    h += '<div class="card"><div class="ch">Odds' + (on(HELD) ? ' and conviction' : '') + '</div>' + frange('p', P_LBL[ty], 5, 95, 5, '%') +
+  {
+    h += '<div class="card"><div class="ch">' + (side === 'none' ? 'Confidence' : 'Odds') + (on(HELD) ? ' and conviction' : '') + '</div>' + frange('p', P_LBL[ty], 5, 95, 5, '%') +
       (on(HELD) ? frange('conv', 'Conviction in the thesis', 1, 10, 1, '/10') : '') +
       (on(['buy', 'add']) ? '<div class="q">Size it as a</div>' + seg('fset', 'kind', KINDS, F.kind) +
         '<div class="when" style="margin-top:4px">Loss budget: ' + fmt(D.settings.lossSpec) + '% of the portfolio for a speculative idea, ' + fmt(D.settings.lossCore) + '% for a core one (set in More).</div>' +
@@ -1014,7 +1019,7 @@ function submit() {
 function fieldsFrom(F, X, w) {
   return { date: F.date || todayStr(), type: F.type, tk: (F.tk || '').trim().toUpperCase(),
     px: num(F.px), size: F.type === 'sell' ? 0 : num(X.size), conv: HELD.includes(F.type) ? num(F.conv) : null,
-    p: F.type === 'watch' ? null : num(F.p), up: num(F.up), dn: num(X.dn), kind: HELD.includes(F.type) || F.type === 'sell' ? (F.kind || 'spec') : '',
+    p: num(F.p), up: num(F.up), dn: num(X.dn), kind: HELD.includes(F.type) || F.type === 'sell' ? (F.kind || 'spec') : '',
     shNow: X.shNowN, shAfter: isNum(X.shAfterN) ? X.shAfterN : null, mine: num(F.mine), bull: num(F.bull), bad: num(F.bad), back: (F.back || '').trim(),
     thesis: (F.thesis || '').trim(), variant: (F.variant || '').trim(), kill: (F.kill || '').trim(), premortem: (F.premortem || '').trim(),
     why: (F.why || []).slice(), planned: F.planned || '', fw: F.fw || '', fwWhy: (F.fwWhy || '').trim(), clean: F.clean || '', emo: (F.emo || []).slice(), pre: Object.assign({}, F.pre || {}),
@@ -1071,7 +1076,7 @@ function reasoningHtml(d) {
   add('Reason', d.thesis); add('Why sell', (d.why || []).map((w) => (SELLWHY.find((x) => x.id === w) || {}).t).join(', '));
   add('Clean slate', d.clean === 'yes' ? 'Would buy at this size' : d.clean === 'no' ? 'Would not buy at this size' : '');
   add('How likely', isNum(num(d.p)) ? d.p + '%' : ''); add('Conviction', isNum(num(d.conv)) ? d.conv + '/10' : '');
-  add('Variant view', d.variant); add('Kill if', d.kill); add('Way back in', d.back); add('Pre-mortem', d.premortem);
+  add('Variant view', d.variant); add(killLbl(d), d.kill); add('Way back in', d.back); add('Pre-mortem', d.premortem);
   add('Planned', d.planned === 'yes' ? 'Yes' : d.planned === 'no' ? 'No' : ''); add('Framework', d.fw ? d.fw + (d.fwWhy ? ': ' + d.fwWhy : '') : ''); add('Felt', emoNames(d.emo));
   return kv.length ? '<dl class="kv">' + kv.join('') + '</dl>' : '<div class="small mute">Nothing recorded.</div>';
 }
@@ -1169,7 +1174,7 @@ function holdCard(d) {
   return '<div class="card"><div class="ch"><span>' + esc(d.tk) + ' <span class="chip">' + T(d.type).t + '</span></span><span class="small mute">' +
     (isNum(sz) ? fmt(sz) + '%' : '') + (isNum(num(d.conv)) ? ' · ' + d.conv + '/10' : '') + (d.kind ? ' · ' + kindT(d.kind) : '') + '</span></div>' +
     (flags.length ? '<div class="flags">' + flags.join('') + '</div>' : '') +
-    '<div class="small">' + esc(d.thesis) + '</div>' + (d.kill ? '<div class="kill"><b>Kill if</b> ' + esc(d.kill) + '</div>' : '') +
+    '<div class="small">' + esc(d.thesis) + '</div>' + (d.kill ? '<div class="kill"><b>' + killLbl(d) + '</b> ' + esc(d.kill) + '</div>' : '') +
     planLine(d) +
     (d.back ? '<div class="when">Way back in: ' + esc(d.back) + '</div>' : '') +
     '<div class="when">Last decided ' + nice(d.date) + ' (' + plural(age, 'day') + ' ago)</div>' +
@@ -1177,23 +1182,30 @@ function holdCard(d) {
 }
 function vBook() {
   const hs = holdings().sort((a, b) => (num(b.size) || 0) - (num(a.size) || 0)), ws = watching();
-  const closed = Object.values(latestByTicker()).filter((d) => d.type === 'sell' || d.type === 'pass');
+  const closed = Object.values(latestByTicker()).filter((d) => d.type === 'sell'), aside = Object.values(latestByTicker()).filter((d) => d.type === 'pass').sort((a, b) => (a.date < b.date ? 1 : -1));
   const cap = D.settings.ideaCap, n = hs.length + ws.length;
   let h = '<div class="kicker">Your book</div><div class="h2">' + hs.length + ' held · ' + ws.length + ' watching</div>' +
     '<div class="small ' + (n > cap ? '' : 'mute') + '">' + n + ' of ' + cap + ' idea slots used.' + (n > cap ? ' <b>Over the cap: something has to go.</b>' : '') + '</div>';
-  if (!n && !closed.length) return h + '<div class="note info" style="margin-top:12px">Log a Buy, Hold or Watch decision and it appears here.</div>';
+  if (!n && !closed.length && !aside.length) return h + '<div class="note info" style="margin-top:12px">Log a Buy, Hold or a new idea in Decide and it appears here.</div>';
   if (hs.length) {
     const total = hs.reduce((a, d) => a + (num(d.size) || 0), 0), risk = hs.reduce((a, d) => a + (atRisk(d) || 0), 0);
     h += '<h3 class="sec">Money at risk</h3><div class="card">' + riskChart(hs) +
       '<div class="when" style="margin-top:6px">Right size = loss budget ÷ bad-case fall, capped at ' + fmt(D.settings.maxPos) + '%. Holdings add up to ' + fmt(total) + '% of the portfolio; if every bad case happened together you would lose ' + fmt(risk) + '%. Correlated names (one sector, one theme) tend to hit their bad cases together.</div></div>';
     h += '<h3 class="sec">Holding</h3>' + hs.map(holdCard).join('');
   }
+  h += '<h3 class="sec">Ideas</h3>';
+  if (!ws.length && !aside.length) h += '<div class="card small mute">No ideas yet. Log a triage call in Decide → A new idea.</div>';
   if (ws.length) {
-    h += '<h3 class="sec">Watching</h3><div class="card">' + ws.map((d) => '<div class="rrow"><div class="lbl"><b>' + esc(d.tk) + '</b> <span class="when">since ' + nice(d.date) + '</span><div class="small">' + esc(d.thesis) + '</div></div>' +
+    h += '<div class="card"><div class="ch">Dive or watch (' + ws.length + ')</div>' + ws.map((d) => '<div class="rrow"><div class="lbl"><b>' + esc(d.tk) + '</b> <span class="when">since ' + nice(d.date) + (isNum(num(d.p)) ? ' · ' + d.p + '% sure' : '') + '</span><div class="small">' + esc(d.thesis) + '</div>' +
+      (d.kill ? '<div class="kill"><b>Wakes up if</b> ' + esc(d.kill) + '</div>' : '') + '</div>' +
       '<button class="btn sm ghost" data-act="trade" data-k="' + d.id + '">Decide</button></div>').join('') + '</div>';
   }
+  if (aside.length) {
+    h += '<details class="card"><summary><b>Set aside (' + aside.length + ')</b> <span class="when">scored at 30, 90 and 365 days</span></summary>' + aside.map((d) =>
+      '<div class="rrow"><div class="lbl"><b>' + esc(d.tk) + '</b> <span class="when">' + nice(d.date) + (isNum(num(d.px)) ? ' at ' + d.px : '') + '</span><div class="small">' + esc(d.thesis) + '</div></div></div>').join('') + '</details>';
+  }
   if (closed.length) {
-    h += '<details class="card"><summary><b>Sold and passed (' + closed.length + ')</b></summary>' + closed.map((d) =>
+    h += '<details class="card"><summary><b>Sold (' + closed.length + ')</b></summary>' + closed.map((d) =>
       '<div class="rrow"><div class="lbl"><b>' + esc(d.tk) + '</b> <span class="chip">' + T(d.type).t + '</span> <span class="when">' + nice(d.date) + '</span><div class="small">' + esc(d.thesis) + '</div></div></div>').join('') + '</details>';
   }
   return h;
@@ -1208,7 +1220,7 @@ function reviewForm(x) {
   }).join('');
   return '<div class="card"><div class="ch"><span>' + T(d.type).t + ' ' + esc(d.tk) + '</span><span class="chip info">' + x.n + '-day review</span></div>' +
     '<div class="when">Decided ' + nice(d.date) + (isNum(num(d.px)) ? ' at ' + d.px : '') + (isNum(num(d.p)) ? ' · ' + d.p + '% sure' : '') + (d.emo && d.emo.length ? ' · felt ' + esc(emoNames(d.emo)) : '') + '</div>' +
-    '<div class="quote">' + esc(d.thesis) + '</div>' + (d.kill ? '<div class="kill"><b>Kill if</b> ' + esc(d.kill) + '</div>' : '') +
+    '<div class="quote">' + esc(d.thesis) + '</div>' + (d.kill ? '<div class="kill"><b>' + killLbl(d) + '</b> ' + esc(d.kill) + '</div>' : '') +
     '<label class="field"><span>Price now</span><input type="number" inputmode="decimal" step="any" id="rp-' + key + '"></label>' +
     '<div class="q">Did the thesis play out?</div>' + seg('rset', key, [{ id: 'yes', t: 'Yes' }, { id: 'partly', t: 'Partly' }, { id: 'no', t: 'No' }, { id: 'early', t: 'Too early' }], st.th, ' data-f2="th"') +
     '<div class="q">Was the process good, whatever the result?</div>' + seg('rset', key, [{ id: 'good', t: 'Good process' }, { id: 'bad', t: 'Bad process' }], st.pr, ' data-f2="pr"') +
@@ -1248,7 +1260,7 @@ function detailHtml(d) {
   add('Value / bull / bad', isNum(d.mine) || isNum(d.bull) || isNum(d.bad) ? '$' + fmt(d.mine, 2) + ' / $' + fmt(d.bull, 2) + ' / $' + fmt(d.bad, 2) : '');
   add('Thesis', d.thesis); add('Way back in', d.back);
   add(SIDE[d.type] === 'out' ? 'Sale plan' : 'Buy plan', (d.tranches || []).map((t) => t.n + ': ' + (stepSize(t) ? stepSize(t) + ' ' : '') + (t.date ? nice(t.date) : 'at $' + fmt(t.px, 2)) + (t.st ? ' ' + t.st : '') + (isNum(t.fill) ? ' @ $' + fmt(t.fill, 2) : '') + (t.why ? ' (' + t.why + ')' : '')).join(' \u00b7 '));
-  if (isNum(avgFill(d))) add('Average fill', '$' + fmt(avgFill(d), 2) + ' (reviews score from this)'); add('Variant view', d.variant); add('Kill if', d.kill); add('Pre-mortem', d.premortem);
+  if (isNum(avgFill(d))) add('Average fill', '$' + fmt(avgFill(d), 2) + ' (reviews score from this)'); add('Variant view', d.variant); add(killLbl(d), d.kill); add('Pre-mortem', d.premortem);
   add('Why sell', (d.why || []).map((w) => (SELLWHY.find((x) => x.id === w) || {}).t).join(', '));
   add('Planned', d.planned === 'yes' ? 'Yes' : d.planned === 'no' ? 'No' : ''); add('Framework', d.fw ? d.fw + (d.fwWhy ? ': ' + d.fwWhy : '') : '');
   add('Felt', emoNames(d.emo)); add('Flags', (d.flags || []).join(' '));
@@ -1306,7 +1318,7 @@ function vScore() {
   h += '<div class="card"><div class="ch">Decision vs outcome</div><div class="matrix"><div></div><div class="h">Made money</div><div class="h">Lost money</div>' +
     '<div class="rh">Good process</div><div class="m g"><b>' + cell('good', true) + '</b>Earned</div><div class="m l"><b>' + cell('good', false) + '</b>Bad luck: keep doing it</div>' +
     '<div class="rh">Bad process</div><div class="m d"><b>' + cell('bad', true) + '</b>Dumb luck: the dangerous box</div><div class="m x"><b>' + cell('bad', false) + '</b>The lesson</div></div>' +
-    '<div class="when" style="margin-top:8px">Edge = the price move in the direction of your decision (for a sell or pass, a falling price counts in your favour).</div></div>';
+    '<div class="when" style="margin-top:8px">Edge = the price move in the direction of your decision (for a sell or a set-aside idea, a falling price counts in your favour; for a watched idea, a rising one).</div></div>';
   // calibration
   const cal = S.filter((r) => isNum(num(r.d.p)) && r.th !== null);
   if (cal.length) {

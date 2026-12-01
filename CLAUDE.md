@@ -27,6 +27,10 @@ no live market data (the user types prices in).
   (`applyFullEdit`, sale plan rebuilt only if no step is done yet). After that only facts can change (`vEditFacts` /
   `saveFacts`: ticker, date, price, shares, size, up/dn, value/bull/bad, kind, open step dates); the reasoning is
   locked and the user adds dated amendments instead. **Keep the reasoning lock: it is what makes the scorecard honest.**
+- **Ideas (v9):** Decide opens on "A new idea": Set aside (`pass`) or Dive or Watch (`watch`), the user's newsletter
+  triage call (`~/investment-dashboard/triage/README.md`). Watch has its own fields (author check in `variant`, "What wakes
+  it up?" in `kill`, shown as "Wakes up if") and a confidence slider (`p`). Both are reviewed at 30/90/365 days; edge counts a
+  rising price for Watch (dir 1) and a falling one for Set aside. Book shows them under **Ideas**. Type ids stay `pass`/`watch`.
 - **Today**: daily check-in (state, urge, rotating prompt), rule of the day (Leitner boxes, weighted toward
   the categories of mistakes tagged in reviews), nudges (reviews due, framework gaps, size/conviction
   mismatch, stale theses, idea cap).
