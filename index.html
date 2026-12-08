@@ -153,7 +153,7 @@ ol.steps li{margin:5px 0}
 <nav id="tabbar"></nav>
 <div id="toast"></div>
 <script>
-const BUILD = 'v10';
+const BUILD = 'v11';
 const KEY = 'ic_data';
 const GHKEY = 'ic_gh';
 const DIRTY = 'ic_dirty';
@@ -638,7 +638,18 @@ function render() {
   $('#tabbar').innerHTML = [['today', 'Today'], ['decide', 'Decide'], ['book', 'Book'], ['learn', 'Learn'], ['review', 'Review'], ['more', 'More']].map(([id, l]) =>
     '<button class="' + (view === id ? 'on' : '') + '" data-act="tab" data-v="' + id + '">' + ICONS[id] + l + (id === 'review' && due ? '<span class="badge">' + due + '</span>' : '') + '</button>').join('');
   $('#main').innerHTML = ({ today: vToday, decide: vDecide, book: vBook, learn: vLearn, review: vReview, more: vMore, editfacts: vEditFacts })[view]();
+  fitAll();
 }
+/* Grow a text box to show all of its text, or all of its guidance when empty */
+function fitTA(el) {
+  if (!el.offsetParent) return;
+  const v = el.value, ph = !v && el.placeholder;
+  if (ph) el.value = el.placeholder;
+  el.style.height = 'auto';
+  el.style.height = (el.scrollHeight + el.offsetHeight - el.clientHeight) + 'px';
+  if (ph) el.value = '';
+}
+function fitAll(root) { (root || document).querySelectorAll('textarea').forEach(fitTA); }
 function seg(act, k, opts, val, extra) {
   return '<div class="seg">' + opts.map((o) => '<button class="' + (val === o.id ? 'on' : '') + '" data-act="' + act + '" data-k="' + esc(k) + '" data-v="' + o.id + '"' + (extra || '') + '>' + esc(o.t) + '</button>').join('') + '</div>';
 }
@@ -938,7 +949,7 @@ function vDecide() {
     (T(ty).trade ? '<div class="q">' + (side === 'out' ? 'Was this sale in my plan before today (a rule or my framework)?' : 'Was this trade in my plan before today?') + '</div>' + seg('fset', 'planned', [{ id: 'yes', t: 'Yes, planned' }, { id: 'no', t: 'No, new' }], F.planned) : '') +
     '<label class="field"><span>What does my framework or scorecard say?</span><select data-f="fw"><option value="">No framework verdict</option>' +
     FW.map((x) => '<option' + (F.fw === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></label>' +
-    (fwMismatch(F) ? ftext('fwWhy', 'Why am I overriding my own framework?', 'Name an input that changed. If you cannot, follow the framework', false) : '') + '</div>';
+    (fwMismatch(F) ? ftext('fwWhy', 'Why am I overriding my own framework?', 'Name an input that changed. If you cannot, follow the framework', true) : '') + '</div>';
 
   const pre = preFor(ty);
   if (pre.length) {
@@ -1752,8 +1763,11 @@ document.addEventListener('click', (e) => {
   if (a === 'ghclear') { const g = ghCfg(); delete g.token; localStorage.setItem(GHKEY, JSON.stringify(g)); setSync(''); render(); toast('Token removed from this device'); }
 });
 let noteTimer = null, wkTimer = null;
+document.addEventListener('toggle', (e) => fitAll(e.target), true);
+window.addEventListener('resize', () => fitAll());
 document.addEventListener('input', (e) => {
   const el = e.target, ds_ = el.dataset || {};
+  if (el.tagName === 'TEXTAREA') fitTA(el);
   if (ds_.f) {
     draft[ds_.f] = el.type === 'range' ? Number(el.value) : el.value;
     if (el.type === 'range') { const lv = document.getElementById('lv-' + ds_.f); if (lv) lv.textContent = el.value + ds_.suf; }

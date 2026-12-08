@@ -33,6 +33,8 @@ no live market data (the user types prices in).
   rising price for Watch (dir 1) and a falling one for Set aside. Book shows them under **Ideas**. Type ids stay `pass`/`watch`.
   A fold-out "The 6 triage questions" card (`TRIAGE_Q`, `triageCard`, v10) sits at the top of both idea forms, each question naming
   the box its answer goes in; open until 3 ideas are logged, folded after.
+- **Text boxes grow to fit** (`fitTA`/`fitAll`, v11): every textarea sizes to its text, or to its full placeholder
+  guidance when empty; re-fit on render, input, `<details>` toggle and resize. Put long guidance in a textarea, not an input.
 - **Today**: daily check-in (state, urge, rotating prompt), rule of the day (Leitner boxes, weighted toward
   the categories of mistakes tagged in reviews), nudges (reviews due, framework gaps, size/conviction
   mismatch, stale theses, idea cap).
