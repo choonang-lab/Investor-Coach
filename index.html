@@ -276,7 +276,7 @@ ol.steps li{margin:5px 0}
 <nav id="tabbar"></nav>
 <div id="toast"></div>
 <script>
-const BUILD = 'v12';
+const BUILD = 'v13';
 const KEY = 'ic_data';
 const GHKEY = 'ic_gh';
 const DIRTY = 'ic_dirty';
@@ -779,6 +779,37 @@ function seg(act, k, opts, val, extra) {
 function stat(v, k, cls) { return '<div class="stat"><div class="v ' + (cls || '') + '">' + v + '</div><div class="k">' + esc(k) + '</div></div>'; }
 
 /* ---------- Today ---------- */
+/* The 'Needs attention' list, shared by Today and the read-only export the Today hub shows (v13). */
+function attnList(s, all) {
+  const nudges = [];
+  const pxSteps = [];
+  all.forEach((d) => { if (d.status === 'done') (d.tranches || []).forEach((t) => { if (!t.st && !t.date && isNum(t.px)) pxSteps.push(d.tk + ' ' + T(d.type).t.toLowerCase() + ' at $' + fmt(t.px, 2)); }); });
+  const due = dueList();
+  if (due.length) nudges.push({ lvl: 'warn', t: plural(due.length, 'decision review') + ' due', act: 'tab', v: 'review', b: 'Review' });
+  if (pxSteps.length) nudges.push({ lvl: 'info', t: 'Price steps waiting for their level: ' + pxSteps.join(', '), act: 'tab', v: 'book', b: 'Book' });
+  const hs = holdings();
+  const gaps = hs.filter(fwMismatch);
+  if (gaps.length) nudges.push({ lvl: 'bad', t: 'Acting against your own framework: ' + gaps.map((d) => d.tk + ' (says ' + d.fw + ', you ' + T(d.type).t.toUpperCase() + ')').join(', '), act: 'tab', v: 'book', b: 'Book' });
+  const off = hs.filter((d) => sizeFit(d) === 'over');
+  if (off.length) nudges.push({ lvl: 'bad', t: 'Bad case would cost more than your loss budget: ' + off.map((d) => d.tk + ' (' + fmt(atRisk(d)) + '% vs ' + fmt(budgetFor(d.kind)) + '%)').join(', '), act: 'tab', v: 'book', b: 'Book' });
+  const nodn = hs.filter((d) => sizeFit(d) === 'nodn');
+  if (nodn.length) nudges.push({ lvl: 'info', t: 'No bad-case fall set, so size cannot be checked: ' + nodn.map((d) => d.tk).join(', '), act: 'tab', v: 'book', b: 'Book' });
+  const stale = hs.filter((d) => diffDays(d.date, s) > 90);
+  if (stale.length) nudges.push({ lvl: 'info', t: 'Thesis not re-checked in 90+ days: ' + stale.map((d) => d.tk).join(', '), act: 'tab', v: 'book', b: 'Book' });
+  const n = hs.length + watching().length;
+  if (n > D.settings.ideaCap) nudges.push({ lvl: 'warn', t: n + ' names followed, cap is ' + D.settings.ideaCap + '. Something has to go.', act: 'tab', v: 'book', b: 'Book' });
+  const wd = pd(s).getDay();
+  if ((wd === 0 || wd === 6) && !(D.weeks[monday(s)] && D.weeks[monday(s)].at)) nudges.push({ lvl: 'info', t: 'Weekly reflection is open', act: 'tab', v: 'review', b: 'Reflect' });
+  return nudges;
+}
+function todoExport() {
+  const s = todayStr(), all = decs(), items = [];
+  all.filter((d) => d.status === 'cooling').forEach((d) => items.push({ t: 'Cooling off: ' + T(d.type).t + ' ' + d.tk, lvl: 'warn' }));
+  all.forEach((d) => { if (d.status === 'done' && d.tranches) d.tranches.forEach((t) => { if (!t.st && t.date && t.date <= s) items.push({ t: 'Step ' + t.n + ' of ' + t.of + ' due: ' + T(d.type).t + ' ' + d.tk, lvl: 'warn' }); }); });
+  attnList(s, all).forEach((x) => items.push({ t: x.t, lvl: x.lvl }));
+  if (!(D.days[s] || {}).state) items.push({ t: 'Daily check-in', lvl: 'info' });
+  return { at: new Date().toISOString(), day: s, items };
+}
 function vToday() {
   const s = todayStr(), mk = s.slice(0, 7), dd = D.days[s] || {}, all = decs();
   let h = '';
@@ -810,25 +841,7 @@ function vToday() {
     });
   });
 
-  const nudges = [];
-  const pxSteps = [];
-  all.forEach((d) => { if (d.status === 'done') (d.tranches || []).forEach((t) => { if (!t.st && !t.date && isNum(t.px)) pxSteps.push(d.tk + ' ' + T(d.type).t.toLowerCase() + ' at $' + fmt(t.px, 2)); }); });
-  const due = dueList();
-  if (due.length) nudges.push({ lvl: 'warn', t: plural(due.length, 'decision review') + ' due', act: 'tab', v: 'review', b: 'Review' });
-  if (pxSteps.length) nudges.push({ lvl: 'info', t: 'Price steps waiting for their level: ' + pxSteps.join(', '), act: 'tab', v: 'book', b: 'Book' });
-  const hs = holdings();
-  const gaps = hs.filter(fwMismatch);
-  if (gaps.length) nudges.push({ lvl: 'bad', t: 'Acting against your own framework: ' + gaps.map((d) => d.tk + ' (says ' + d.fw + ', you ' + T(d.type).t.toUpperCase() + ')').join(', '), act: 'tab', v: 'book', b: 'Book' });
-  const off = hs.filter((d) => sizeFit(d) === 'over');
-  if (off.length) nudges.push({ lvl: 'bad', t: 'Bad case would cost more than your loss budget: ' + off.map((d) => d.tk + ' (' + fmt(atRisk(d)) + '% vs ' + fmt(budgetFor(d.kind)) + '%)').join(', '), act: 'tab', v: 'book', b: 'Book' });
-  const nodn = hs.filter((d) => sizeFit(d) === 'nodn');
-  if (nodn.length) nudges.push({ lvl: 'info', t: 'No bad-case fall set, so size cannot be checked: ' + nodn.map((d) => d.tk).join(', '), act: 'tab', v: 'book', b: 'Book' });
-  const stale = hs.filter((d) => diffDays(d.date, s) > 90);
-  if (stale.length) nudges.push({ lvl: 'info', t: 'Thesis not re-checked in 90+ days: ' + stale.map((d) => d.tk).join(', '), act: 'tab', v: 'book', b: 'Book' });
-  const n = hs.length + watching().length;
-  if (n > D.settings.ideaCap) nudges.push({ lvl: 'warn', t: n + ' names followed, cap is ' + D.settings.ideaCap + '. Something has to go.', act: 'tab', v: 'book', b: 'Book' });
-  const wd = pd(s).getDay();
-  if ((wd === 0 || wd === 6) && !(D.weeks[monday(s)] && D.weeks[monday(s)].at)) nudges.push({ lvl: 'info', t: 'Weekly reflection is open', act: 'tab', v: 'review', b: 'Reflect' });
+  const nudges = attnList(s, all), due = dueList();
   if (nudges.length) {
     h += '<div class="card"><div class="ch">Needs attention</div>' + nudges.map((x) =>
       '<div class="tw"><div class="dot ' + x.lvl + '"></div><div class="lbl small">' + esc(x.t) + '</div><button class="btn sm ghost" data-act="' + x.act + '" data-v="' + x.v + '">' + x.b + '</button></div>').join('') + '</div>';
@@ -1700,11 +1713,12 @@ async function ghPush() {
     for (let attempt = 0; attempt < 3; attempt++) {
       const cur = await ghGet(g);
       if (cur && cur.data) mergeIn(cur.data, true);
-      const body = { message: 'Backup ' + new Date().toISOString(), content: b64e(JSON.stringify(D)) };
+      const body = { message: 'Backup ' + new Date().toISOString(), content: b64e(JSON.stringify(Object.assign({}, D, { todo: todoExport() }))) };
       if (cur) body.sha = cur.sha;
       const r = await fetch(ghUrl(g), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders(g)), body: JSON.stringify(body) });
       if (r.ok) {
         localStorage.removeItem(DIRTY);
+        localStorage.setItem('ic_todo_day', todayStr());
         D.lastBackup = { at: new Date().toISOString(), how: 'github' }; persist();
         const n = new Date(); setSync('Backed up to GitHub at ' + pad(n.getHours()) + ':' + pad(n.getMinutes()) + '.');
         return;
@@ -1937,7 +1951,7 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---------- Start ---------- */
 render();
-if (localStorage.getItem(DIRTY) && ghOn()) setTimeout(ghPush, 1500);
+if (ghOn() && (localStorage.getItem(DIRTY) || localStorage.getItem('ic_todo_day') !== todayStr())) setTimeout(ghPush, 1500);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
