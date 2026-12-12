@@ -276,7 +276,7 @@ ol.steps li{margin:5px 0}
 <nav id="tabbar"></nav>
 <div id="toast"></div>
 <script>
-const BUILD = 'v13';
+const BUILD = 'v14';
 const KEY = 'ic_data';
 const GHKEY = 'ic_gh';
 const DIRTY = 'ic_dirty';
@@ -807,7 +807,6 @@ function todoExport() {
   all.filter((d) => d.status === 'cooling').forEach((d) => items.push({ t: 'Cooling off: ' + T(d.type).t + ' ' + d.tk, lvl: 'warn' }));
   all.forEach((d) => { if (d.status === 'done' && d.tranches) d.tranches.forEach((t) => { if (!t.st && t.date && t.date <= s) items.push({ t: 'Step ' + t.n + ' of ' + t.of + ' due: ' + T(d.type).t + ' ' + d.tk, lvl: 'warn' }); }); });
   attnList(s, all).forEach((x) => items.push({ t: x.t, lvl: x.lvl }));
-  if (!(D.days[s] || {}).state) items.push({ t: 'Daily check-in', lvl: 'info' });
   return { at: new Date().toISOString(), day: s, items };
 }
 function vToday() {
@@ -817,7 +816,6 @@ function vToday() {
     h += '<div class="note info"><b>Start here</b><ol>' +
       '<li>Log each current holding as a <b>Hold</b>: one-line thesis, size, conviction and kill criteria.</li>' +
       '<li>Back-fill a few past trades with their real dates and prices, so reviews come due now instead of in 30 days.</li>' +
-      '<li>Check in here each evening. Two minutes.</li>' +
       '<li>Before any future trade, log it on <b>Decide</b> first.</li></ol></div>';
   }
   all.filter((d) => d.status === 'cooling').forEach((d) => {
@@ -847,14 +845,6 @@ function vToday() {
       '<div class="tw"><div class="dot ' + x.lvl + '"></div><div class="lbl small">' + esc(x.t) + '</div><button class="btn sm ghost" data-act="' + x.act + '" data-v="' + x.v + '">' + x.b + '</button></div>').join('') + '</div>';
   }
 
-  const st = STATES.find((x) => x.id === dd.state);
-  h += '<div class="card"><div class="ch">Daily check-in<span class="when">' + (streak() ? plural(streak(), 'day') + ' in a row' : '') + '</span></div>' +
-    '<div class="q">How do I feel about the market today?</div>' + seg('state', s, STATES, dd.state) +
-    (st && st.hot ? '<div class="note warn" style="margin:10px 0 0">Hot state. Rule for today: research only, no new trades.</div>' : '') +
-    '<div class="q">Any urge to trade?</div>' + seg('urge', s, URGES, dd.urge) +
-    '<div class="q">' + esc(PROMPTS[Math.abs(Math.floor(pd(s) / DAY)) % PROMPTS.length]) + '</div>' +
-    '<textarea data-act="dnote" data-k="' + s + '" placeholder="One or two lines">' + esc(dd.note || '') + '</textarea>' +
-    '<div class="when" id="dsaved"></div></div>';
 
   const c = cardOfDay(s);
   if (c) {
@@ -869,9 +859,9 @@ function vToday() {
   const used = tradesInMonth(mk);
   h += '<h3 class="sec">This month</h3><div class="grid2">' +
     stat(used + ' / ' + D.settings.tradeBudget, 'Trades used', used > D.settings.tradeBudget ? 'bad' : '') +
-    stat(urgesInMonth(mk), 'Urges resisted') +
     stat(Object.values(D.decisions).filter((d) => d.override && doneMonth(d) === mk).length, 'Cool-offs overridden') +
-    stat(due.length, 'Reviews due') + '</div>';
+    stat(due.length, 'Reviews due') +
+    stat(Object.values(D.decisions).filter((d) => (d.date || '').slice(0, 7) === mk).length, 'Decisions logged') + '</div>';
   h += '<div class="actions" style="margin-top:14px"><button class="btn big" data-act="tab" data-v="decide">Log a decision before acting</button></div>';
   return h + '<div class="build">Investor Coach · build <span title="build">' + BUILD + '</span></div>';
 }
@@ -1659,7 +1649,7 @@ function vMore() {
     '<div class="when">Used only to turn shares into % of the portfolio on sales and holds. Stays on this device and in your private backup.</div>' +
     '<label class="field"><span>Hard cap on any one position (% of portfolio)</span><input type="number" inputmode="decimal" min="1" max="100" data-act="setting" data-k="maxPos" value="' + st.maxPos + '"></label></div>';
 
-  h += '<div class="card"><div class="ch">Reminders</div><div class="small">Adds three repeating events to your calendar: a 2-minute check-in at 9pm, the weekly review on Sunday at 7pm, and the monthly scorecard on the first Saturday.</div><div class="actions"><button class="btn" data-act="ics">Add to calendar</button></div></div>';
+  h += '<div class="card"><div class="ch">Reminders</div><div class="small">Adds two repeating events to your calendar: the weekly review on Sunday at 7pm and the monthly scorecard on the first Saturday.</div><div class="actions"><button class="btn" data-act="ics">Add to calendar</button></div></div>';
 
   h += '<div class="card"><div class="ch">Backup</div><div class="small">Your journal lives only on this device. Deleting the home-screen icon deletes it. ' + (lb ? 'Last backup: ' + nice(lb.at.slice(0, 10)) + ' (' + (lb.how === 'github' ? 'GitHub' : 'file') + ').' : '<b>No backup yet.</b>') + '</div>' +
     '<div class="actions"><button class="btn" data-act="savefile">Save backup file</button><label class="btn ghost">Restore from file<input type="file" accept="application/json,.json" data-act="restorefile" hidden></label></div>' +
@@ -1762,7 +1752,6 @@ function icsText() {
   const f = pd(t); let sat = ds(new Date(f.getFullYear(), f.getMonth() + 1, 1)); while (pd(sat).getDay() !== 6) sat = addDays(sat, 1);
   const ev = (id, date, time, dur, rule, sum, desc) => ['BEGIN:VEVENT', 'UID:' + id + '@investor-coach', 'DTSTAMP:' + stamp, 'DTSTART:' + compact(date) + 'T' + time, 'DURATION:' + dur, 'RRULE:' + rule, 'SUMMARY:' + sum, 'DESCRIPTION:' + desc, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + sum, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT'].join('\r\n');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Investor Coach//EN', 'CALSCALE:GREGORIAN',
-    ev('daily-checkin', t, '210000', 'PT5M', 'FREQ=DAILY', 'Investor Coach: 2-minute check-in', 'How do I feel about the market\\, any urges\\, rule of the day.'),
     ev('weekly-review', sun, '190000', 'PT20M', 'FREQ=WEEKLY;BYDAY=SU', 'Investor Coach: weekly review', 'Close due reviews\\, then three reflection questions.'),
     ev('monthly-score', sat, '100000', 'PT30M', 'FREQ=MONTHLY;BYDAY=1SA', 'Investor Coach: monthly scorecard', 'Calibration\\, behaviour costs\\, recurring mistakes. Pick one rule to work on.'),
     'END:VCALENDAR'].join('\r\n');

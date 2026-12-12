@@ -35,9 +35,11 @@ no live market data (the user types prices in).
   the box its answer goes in; open until 3 ideas are logged, folded after.
 - **Text boxes grow to fit** (`fitTA`/`fitAll`, v11): every textarea sizes to its text, or to its full placeholder
   guidance when empty; re-fit on render, input, `<details>` toggle and resize. Put long guidance in a textarea, not an input.
-- **Today**: daily check-in (state, urge, rotating prompt), rule of the day (Leitner boxes, weighted toward
+- **Today**: rule of the day (Leitner boxes, weighted toward
   the categories of mistakes tagged in reviews), nudges (reviews due, framework gaps, size/conviction
-  mismatch, stale theses, idea cap).
+  mismatch, stale theses, idea cap). **The daily check-in (state, urge, prompt) was removed in v14 (12 Dec 2026) at the
+  owner's request**: their problem is selling winners early / holding losers, decided at trade time, not daily urges.
+  Old `D.days` state/urge/note data is kept (Review's trade chart still reads past urges); don't re-add the card unless asked.
 - **Book**: latest decision per ticker; money-at-risk bars. **Sizing = loss budget / bad-case fall, capped at
   maxPos** (the user's own framework rule: max-tolerable-loss / downside). Budgets: `settings.lossSpec` (speculative)
   and `settings.lossCore` (core), as % of portfolio; each held decision carries `kind` (spec|core) and `dn` (bad-case
