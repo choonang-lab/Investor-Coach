@@ -77,3 +77,6 @@ no live market data (the user types prices in).
 5. **Merge never drops data:** restore and GitHub sync use `mergeIn` (device wins per field, missing
    fields filled; `deleted` tombstones stop a deleted decision coming back). Keep it that way.
 6. Colours are CSS tokens with a dark-mode override; never hard-code colours in markup.
+7. **Look = Personal App Kit (v12):** `~/app-kit` tokens pasted at the top of `<style>`, `<html data-domain="invest">` (navy).
+   Old names `--card`/`--mute` are aliases of `--surface`/`--muted`. Screen header = `main>.kicker` (eyebrow) + `main>.h2`
+   (Archivo 800 title); card kickers are muted. Build marker sits at the bottom of Today.
