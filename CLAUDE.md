@@ -1,5 +1,7 @@
 # CLAUDE.md: Investor Coach
 
+> **Read `~/app-kit/APPS.md` first** (on the owner's Mac): how the apps connect, one session per app, the `todo.json` contract for the Today hub, privacy and token rules. Update it if this change alters how apps connect.
+
 A private investing-coach PWA built around four failure modes: analysis errors, selling winners early or
 holding losers, overtrading or impulse, and too many ideas without the conviction to size. Single-file
 vanilla HTML/CSS/JS (`index.html`) + `sw.js` + `manifest.json` + icons. No build step, no dependencies,
