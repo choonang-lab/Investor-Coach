@@ -50,7 +50,10 @@ no live market data (the user types prices in).
   comes from `PLAN_WEEKS`). Module 6 "When the story changes" uses a second made-up company (Harbor Clinics). Each lesson =
   idea, why it is hard, worked example on a made-up company (Northwind or Harbor Clinics, per lesson `co`), steps, optional calculator
   (`breakeven`, `size`, `regret`; inputs kept in `ic_tools`, not backed up), a drill on the user's own book, a
-  self-check and a linked rule card. **Keep examples fictional: never the user's real tickers or positions.**
+  self-check and a linked rule card. **Active reading (v15, owner asked 16 Dec 2026):** a lesson opens as Guess → Read → Recall → Apply
+  (`lessonStage`; `learn.pre` first guess, `learn.said` recall line, `learn.st` step reached). The guess reuses the self-check
+  question with no right/wrong shown until the end; the Today card never shows the idea first. The guess can be skipped; the recall step needs one line.
+  The capstone and finished lessons open at Apply. **Keep examples fictional: never the user's real tickers or positions.**
 - **Review**: checkpoints at 30/90/365 days, weekly reflection, scorecard (process-vs-outcome matrix,
   calibration + Brier, behaviour cost table, sell regret, recurring mistake tags).
 

@@ -276,7 +276,7 @@ ol.steps li{margin:5px 0}
 <nav id="tabbar"></nav>
 <div id="toast"></div>
 <script>
-const BUILD = 'v14';
+const BUILD = 'v15';
 const KEY = 'ic_data';
 const GHKEY = 'ic_gh';
 const DIRTY = 'ic_dirty';
@@ -623,7 +623,7 @@ function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 /* ---------- State ---------- */
 function blank() {
   return { v: 1, settings: { tradeBudget: 6, coolHours: 24, ideaCap: 10, maxPos: 15, lossSpec: 1, lossCore: 2, port: '' },
-    decisions: {}, deleted: {}, days: {}, weeks: {}, cards: {}, myCards: {}, learn: { start: null, done: {}, drills: {}, checks: {} }, lastBackup: null, savedAt: null };
+    decisions: {}, deleted: {}, days: {}, weeks: {}, cards: {}, myCards: {}, learn: { start: null, done: {}, drills: {}, checks: {}, pre: {}, said: {}, st: {} }, lastBackup: null, savedAt: null };
 }
 function fill(d, b) {
   for (const k in b) {
@@ -1528,7 +1528,7 @@ function learnCard() {
   const next = LESSONS.find((l) => !L.done[l.id]); if (!next) return '';
   const behind = LESSONS.filter((l) => l.w <= curWeek() && !L.done[l.id]).length;
   return '<div class="card"><div class="ch"><span class="kicker">Lesson ' + (lessonIdx(next.id) + 1) + ' of ' + LESSONS.length + ' · week ' + next.w + '</span><span class="when">' + (behind > 1 ? behind + ' due now' : '') + '</span></div>' +
-    '<div class="rt">' + esc(next.t) + '</div><div class="small mute">' + esc(next.idea) + '</div><div class="actions"><button class="btn" data-act="lopen" data-k="' + next.id + '">Open lesson</button></div></div>';
+    '<div class="rt">' + esc(next.t) + '</div><div class="small mute">' + (lessonStage(next) ? esc(next.capstone ? next.idea : 'Started: pick up at step ' + (lessonStage(next) + 1) + ', ' + LSTEPS[lessonStage(next)].toLowerCase() + '.') : 'Starts with a question: guess before you read.') + '</div><div class="actions"><button class="btn" data-act="lopen" data-k="' + next.id + '">Open lesson</button></div></div>';
 }
 function tin(tool, k, label, ph) {
   const v = (TOOLS[tool] || {})[k];
@@ -1571,25 +1571,47 @@ function toolOut(name) {
   }
   return '';
 }
-function vLesson(l) {
-  const L = D.learn, i = lessonIdx(l.id), mod = MODS.find((m) => m.id === l.m), done = L.done[l.id], ans = L.checks[l.id];
-  const rule = l.rule ? RULES.find((r) => r.id === l.rule) : null, nxt = LESSONS[i + 1];
-  let h = '<button class="link small" data-act="lopen" data-k="">← Learning plan</button>' +
-    '<div class="kicker" style="margin-top:10px">Lesson ' + (i + 1) + ' of ' + LESSONS.length + ' · ' + esc(mod.t) + '</div><div class="h2">' + esc(l.t) + '</div>' +
-    '<div class="card" style="margin-top:10px"><div class="rt">' + esc(l.idea) + '</div></div>' +
+/* Active reading (v15): a lesson opens in four steps. 0 guess the self-check answer, 1 read, 2 say the idea back
+   from memory, 3 compare, drill, answer again. learn.pre = first guess, learn.said = recall line, learn.st = step reached.
+   Finished lessons and the capstone (no question, already a working checklist) open at step 3. */
+const LSTEPS = ['Guess', 'Read', 'Recall', 'Apply'];
+function lessonStage(l) { const L = D.learn; return l.capstone || !l.q || L.done[l.id] ? 3 : (L.st[l.id] || 0); }
+function lessonText(l) {
+  return '<div class="card"><div class="rt">' + esc(l.idea) + '</div></div>' +
     '<div class="card"><div class="ch">Why it is hard</div><div class="small">' + esc(l.hard) + '</div></div>' +
     '<div class="card"><div class="ch">Worked example<span class="when">' + esc(l.co || 'Northwind') + ', made up</span></div><div class="small">' + esc(l.ex) + '</div>' +
     (l.tbl ? '<table class="tbl" style="margin-top:8px">' + l.tbl.map((r, ri) => '<tr>' + r.map((c, ci) => (ri ? '<td class="' + (ci ? 'n' : '') + '">' : '<th class="' + (ci ? 'n' : '') + '">') + esc(c) + (ri ? '</td>' : '</th>')).join('') + '</tr>').join('') + '</table>' : '') +
     (l.ex2 ? '<div class="small" style="margin-top:8px">' + esc(l.ex2) + '</div>' : '') + '</div>' +
     '<div class="card"><div class="ch">' + (l.capstone ? 'The checklist' : 'How to apply it') + '</div><ol class="steps">' + l.steps.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ol></div>';
+}
+function vLesson(l) {
+  const L = D.learn, i = lessonIdx(l.id), mod = MODS.find((m) => m.id === l.m), done = L.done[l.id], ans = L.checks[l.id], pre = L.pre[l.id], said = (L.said[l.id] || '').trim();
+  const rule = l.rule ? RULES.find((r) => r.id === l.rule) : null, nxt = LESSONS[i + 1], stage = lessonStage(l);
+  let h = '<button class="link small" data-act="lopen" data-k="">← Learning plan</button>' +
+    '<div class="kicker" style="margin-top:10px">Lesson ' + (i + 1) + ' of ' + LESSONS.length + ' · ' + esc(mod.t) + '</div><div class="h2">' + esc(l.t) + '</div>';
+  if (!l.capstone && !done) h += '<div class="small mute">' + LSTEPS.map((t, n) => n === stage ? '<b style="color:var(--accent)">' + (n + 1) + '. ' + t + '</b>' : (n + 1) + '. ' + t).join(' → ') + '</div>';
+  h += '<div style="height:10px"></div>';
+  if (stage === 0) return h + '<div class="card"><div class="ch">Guess before you read</div><div class="q" style="margin-top:0">' + esc(l.q.q) + '</div><div class="opts">' +
+    l.q.o.map((o, oi) => '<button class="opt" data-act="lpre" data-k="' + l.id + '" data-v="' + oi + '">' + esc(o) + '</button>').join('') + '</div>' +
+    '<div class="when" style="margin-top:10px">A wrong guess still helps: it gives you something to look for. You answer again at the end.</div></div>' +
+    '<button class="link small" data-act="lstage" data-k="' + l.id + '" data-v="1">Skip to the text</button>';
+  if (stage === 1) return h + lessonText(l) + '<div class="actions"><button class="btn" data-act="lstage" data-k="' + l.id + '" data-v="2">I’ve read it: hide the text</button></div>';
+  if (stage === 2) return h + '<div class="card"><div class="ch">From memory</div><div class="q" style="margin-top:0">What is the main idea, in one sentence of your own?</div>' +
+    '<textarea data-act="lsaid" data-k="' + l.id + '" placeholder="No peeking. Rough is fine.">' + esc(L.said[l.id] || '') + '</textarea>' +
+    '<div class="actions"><button class="btn" data-act="lcompare" data-k="' + l.id + '">Compare with the lesson</button></div></div>' +
+    '<button class="link small" data-act="lstage" data-k="' + l.id + '" data-v="1">Read the text again</button>';
+  if (l.capstone) h += lessonText(l);
+  else h += (said ? '<div class="card"><div class="ch">Your words</div><div class="small">' + esc(said) + '</div><div class="ch" style="margin-top:12px">The lesson</div><div class="small">' + esc(l.idea) + '</div><div class="when" style="margin-top:8px">What did yours leave out?</div></div>' : '') +
+    '<details class="card"><summary><b>The lesson text</b><span class="when">tap to open</span></summary><div style="height:10px"></div>' + lessonText(l) + '</details>';
   if (l.tool) h += toolHtml(l.tool);
-  h += '<div class="card"><div class="ch">Drill: your own book</div><div class="q" style="margin-top:0">' + esc(l.drill) + '</div><textarea data-act="ldrill" data-k="' + l.id + '" placeholder="Write it down. It stays on this device.">' + esc(L.drills[l.id] || '') + '</textarea><div class="when" id="ldsaved"></div>' +
+  h += '<div class="card"><div class="ch">Drill: your own book</div><div class="q" style="margin-top:0">' + esc(l.drill) + '</div><textarea data-act="ldrill" data-k="' + l.id + '" placeholder="Write it down. Private to you.">' + esc(L.drills[l.id] || '') + '</textarea><div class="when" id="ldsaved"></div>' +
     (l.toRule ? '<div class="actions"><button class="btn sm ghost" data-act="lrule" data-k="' + l.id + '">Add my answer to the rulebook</button></div>' : '') +
     (l.capstone ? '<div class="actions"><button class="btn sm ghost" data-act="tab" data-v="decide">Log it as a decision</button></div>' : '') + '</div>';
   if (l.q) {
-    h += '<div class="card"><div class="ch">Check yourself</div><div class="q" style="margin-top:0">' + esc(l.q.q) + '</div><div class="opts">' +
+    h += '<div class="card"><div class="ch">' + (pre === undefined ? 'Check yourself' : 'Answer again') + '</div><div class="q" style="margin-top:0">' + esc(l.q.q) + '</div><div class="opts">' +
       l.q.o.map((o, oi) => { const cls = ans === undefined ? '' : oi === l.q.a ? ' right' : oi === ans ? ' wrong' : ''; return '<button class="opt' + cls + '" data-act="lcheck" data-k="' + l.id + '" data-v="' + oi + '">' + esc(o) + '</button>'; }).join('') + '</div>' +
-      (ans !== undefined ? '<div class="note ' + (ans === l.q.a ? 'good' : 'warn') + ' small" style="margin:10px 0 0">' + (ans === l.q.a ? 'Right. ' : 'Not quite. ') + esc(l.q.why) + '</div>' : '') + '</div>';
+      (ans !== undefined ? '<div class="note ' + (ans === l.q.a ? 'good' : 'warn') + ' small" style="margin:10px 0 0">' + (ans === l.q.a ? 'Right. ' : 'Not quite. ') + esc(l.q.why) + '</div>' +
+        (pre !== undefined ? '<div class="when" style="margin-top:8px">Your guess before reading: ' + esc(l.q.o[pre]) + (pre === l.q.a ? ' (right)' : ' (not right)') + '</div>' : '') : '') + '</div>';
   }
   if (rule) h += '<div class="card"><div class="ch"><span class="kicker">In your rulebook · ' + esc(catT(rule.cat)) + '</span></div><div class="small"><b>' + esc(rule.t) + '</b></div><div class="when">It comes up as a rule of the day, more often while it is new to you.</div></div>';
   h += '<div class="actions"><button class="btn' + (done ? ' ghost' : '') + '" data-act="ldone" data-k="' + l.id + '">' + (done ? 'Done ' + nice(done) + ' (undo)' : 'Mark lesson done') + '</button>' +
@@ -1601,7 +1623,7 @@ function vLearn() {
   if (lesson) { const l = LESSONS.find((x) => x.id === lesson); if (l) return vLesson(l); lesson = ''; }
   const nDone = LESSONS.filter((l) => L.done[l.id]).length, wk = curWeek();
   let h = '<div class="kicker">Learning plan</div><div class="h2">Thinking straight about selling and sizing</div>' +
-    '<div class="small mute">' + LESSONS.length + ' lessons over ' + PLAN_WEEKS + ' weeks, two or three a week. Each takes around 15 minutes: a 5-minute read and a 10-minute drill on your own holdings. The examples use made-up companies so you can see the arithmetic before applying it to your book.</div>';
+    '<div class="small mute">' + LESSONS.length + ' lessons over ' + PLAN_WEEKS + ' weeks, two or three a week. Each takes around 15 minutes: guess the answer, read for 5 minutes, say the idea back from memory, then drill it on your own holdings. The examples use made-up companies so you can see the arithmetic before applying it to your book.</div>';
   if (!L.start) h += '<div class="actions"><button class="btn big" data-act="lstart">Start the plan (week 1 starts today)</button></div>';
   else {
     const behind = LESSONS.filter((l) => l.w <= wk && !L.done[l.id]).length;
@@ -1790,7 +1812,13 @@ document.addEventListener('click', (e) => {
   if (a === 'tab') { view = v; if (v === 'learn') lesson = ''; render(); window.scrollTo(0, 0); return; }
   if (a === 'lopen') { view = 'learn'; lesson = k || ''; render(); window.scrollTo(0, 0); return; }
   if (a === 'lstart') { D.learn.start = s; save(); render(); toast('Week 1 starts today'); return; }
-  if (a === 'ldone') { if (D.learn.done[k]) delete D.learn.done[k]; else D.learn.done[k] = s; save(); render(); if (D.learn.done[k]) toast('Lesson done'); return; }
+  if (a === 'ldone') { if (D.learn.done[k]) delete D.learn.done[k]; else D.learn.done[k] = s; D.learn.st[k] = 3; save(); render(); if (D.learn.done[k]) toast('Lesson done'); return; }
+  if (a === 'lpre') { D.learn.pre[k] = Number(v); D.learn.st[k] = 1; save(); render(); window.scrollTo(0, 0); return; }
+  if (a === 'lstage') { D.learn.st[k] = Number(v); save(); render(); window.scrollTo(0, 0); return; }
+  if (a === 'lcompare') {
+    if (!(D.learn.said[k] || '').trim()) { toast('Write one line first'); return; }
+    D.learn.st[k] = 3; save(); render(); window.scrollTo(0, 0); return;
+  }
   if (a === 'lcheck') { D.learn.checks[k] = Number(v); save(); render(); return; }
   if (a === 'lrule') {
     const t = (D.learn.drills[k] || '').trim(); if (!t) { toast('Write your answer first'); return; }
@@ -1907,6 +1935,7 @@ document.addEventListener('input', (e) => {
     try { localStorage.setItem(TOOLKEY, JSON.stringify(TOOLS)); } catch (e2) {}
     const o = document.getElementById('to-' + ds_.tool); if (o) o.innerHTML = toolOut(ds_.tool); return;
   }
+  if (ds_.act === 'lsaid') { D.learn.said[ds_.k] = el.value; clearTimeout(noteTimer); noteTimer = setTimeout(save, 600); return; }
   if (ds_.act === 'ldrill') {
     D.learn.drills[ds_.k] = el.value;
     clearTimeout(noteTimer); noteTimer = setTimeout(() => { save(); const s = $('#ldsaved'); if (s) s.textContent = 'Saved'; }, 600); return;
