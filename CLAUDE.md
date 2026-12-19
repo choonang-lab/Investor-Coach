@@ -44,6 +44,11 @@ no live market data (the user types prices in).
   mismatch, stale theses, idea cap). **The daily check-in (state, urge, prompt) was removed in v14 (12 Dec 2026) at the
   owner's request**: their problem is selling winners early / holding losers, decided at trade time, not daily urges.
   Old `D.days` state/urge/note data is kept (Review's trade chart still reads past urges); don't re-add the card unless asked.
+- **Saturday check (v17, owner asked 19 Dec 2026):** `satFetch` reads `saturday-check.json` beside the backup in the private data
+  repo (same token; cached in `ic_sat`, not backed up), on start and when the app comes back (30-min throttle). `satCard` on Today
+  lists the items; a `how:journal` item clears when a buy/add/trim/sell/hold on every ticker is logged after the file's `at`;
+  `how:claude` items get a Done tick in `D.sat[date][n]` (merged by `mergeIn`). Older than 8 days → "Late". Open items add one line
+  to `todo`. The file is written by the owner's weekly cloud check; this repo never holds its content.
 - **Book**: latest decision per ticker; money-at-risk bars. **Sizing = loss budget / bad-case fall, capped at
   maxPos** (the user's own framework rule: max-tolerable-loss / downside). Budgets: `settings.lossSpec` (speculative)
   and `settings.lossCore` (core), as % of portfolio; each held decision carries `kind` (spec|core) and `dn` (bad-case
