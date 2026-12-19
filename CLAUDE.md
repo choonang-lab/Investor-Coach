@@ -33,8 +33,14 @@ no live market data (the user types prices in).
   triage call (`~/investment-dashboard/triage/README.md`). Watch has its own fields (author check in `variant`, "What wakes
   it up?" in `kill`, shown as "Wakes up if") and a confidence slider (`p`). Both are reviewed at 30/90/365 days; edge counts a
   rising price for Watch (dir 1) and a falling one for Set aside. Book shows them under **Ideas**. Type ids stay `pass`/`watch`.
-  A fold-out "The 6 triage questions" card (`TRIAGE_Q`, `triageCard`, v10) sits at the top of both idea forms, each question naming
-  the box its answer goes in; open until 3 ideas are logged, folded after.
+  **v18 (owner asked 19 Dec 2026, after the CGON review): Decide is split.** The picker offers **Judge an idea** (`draft.mode='idea'`,
+  `vIdea`) or a trade/hold (`TRADE_IDS`). The idea form is the four questions the owner kept: 1 what has to happen (`mech` M/I/B +
+  `pay`), 2 rough maths (`up`/`dn`/`odds`, live expected value `ideaEv`), 3 "only works if" (`only`) + is it the author's claim
+  (`auth` believe/doubt/mine; the old Q5 folded in), 4 the call last (`type` pass/watch, `kill` = wake-up, required on Watch, `p`,
+  `mins`). No trade buttons, mood, framework or pre-flight. `thesis` is composed (`ideaThesis`: "[Intent] pay") so Book and old
+  readers still work. Old Q3 "fits my system" was dropped (box-filling; the idea-cap warning covers it). Old ideas without `pay`
+  open with `pay = thesis` and keep their `variant` (shown as "Author would be wrong about"). Type ids stay pass/watch.
+  Learn lost its weekly "N due" counts in the same build (ideas-first: lessons fill gaps, no schedule).
 - **Source (v16, owner asked 16 Dec 2026):** ideas (`pass`/`watch`) have a `src` field, link or text, shown in Book › Ideas (`srcHtml`, link tappable) and in
   Review. It counts as a fact, so it can be added after the 24-hour lock (Edit → Correct the facts). Trades save it empty.
 - **Text boxes grow to fit** (`fitTA`/`fitAll`, v11): every textarea sizes to its text, or to its full placeholder
