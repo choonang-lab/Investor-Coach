@@ -277,7 +277,7 @@ ol.steps li{margin:5px 0}
 <nav id="tabbar"></nav>
 <div id="toast"></div>
 <script>
-const BUILD = 'v18';
+const BUILD = 'v19';
 const KEY = 'ic_data';
 const GHKEY = 'ic_gh';
 const DIRTY = 'ic_dirty';
@@ -934,12 +934,25 @@ const MECH = [{ id: 'M', t: 'Mechanism' }, { id: 'I', t: 'Intent' }, { id: 'B', 
 const AUTH = [{ id: 'believe', t: 'Yes, I believe it' }, { id: 'doubt', t: 'Yes, I doubt it' }, { id: 'mine', t: 'Not their claim' }];
 function isIdea(F) { return F.mode === 'idea' || SIDE[F.type] === 'none'; }
 function ideaThesis(F) { const m = MECH.find((x) => x.id === F.mech), t = (F.pay || '').trim(); return t ? (m ? '[' + m.t + '] ' : '') + t : ''; }
-function ideaEv(F) {
-  const up = num(F.up), dn = num(F.dn), o = num(F.odds);
-  if (!isNum(up) || !isNum(dn) || !isNum(o)) return '<div class="when">Fill all three to see the expected value at today\u2019s price.</div>';
-  const ev = o / 100 * up - (1 - o / 100) * dn;
-  return '<div class="tw"><div class="dot ' + (ev > 0 ? 'good' : 'bad') + '"></div><div class="small">Expected value: ' + pct(ev) + ' (' + fmt(o) + '% \u00d7 ' + fmt(up) + '% up, ' + fmt(100 - o) + '% \u00d7 ' + fmt(dn) + '% down).' +
-    (ev > 0 ? '' : ' Below zero at this price: Set aside, or Watch with a lower price to wake it up.') + '</div></div>';
+/* Rough maths in prices: where it goes if right / if wrong; the app shows the odds you would need (break-even). */
+const BEAT = [{ id: 'yes', t: 'Yes' }, { id: 'no', t: 'No' }, { id: 'unsure', t: 'Not sure' }];
+function ideaNums(F) {
+  const px = num(F.px), hi = num(F.hi), lo = num(F.lo);
+  if (!isNum(px) || px <= 0 || !isNum(hi) || !isNum(lo) || hi <= px || lo >= px) return null;
+  const up = (hi - px) / px * 100, dn = (px - lo) / px * 100;
+  return { up, dn, be: dn / (up + dn) * 100 };
+}
+function oneIn(be) { const n = Math.round(100 / be); return n <= 1 ? 'almost certain' : 'about 1 in ' + n; }
+function ideaMath(F) {
+  if (F.nomath === 'yes') return '<div class="note warn small" style="margin:8px 0 0">Logged as \u201ccan\u2019t do the maths\u201d. If you can\u2019t say what you could lose, Set aside is usually right.</div>';
+  const px = num(F.px), hi = num(F.hi), lo = num(F.lo);
+  if (!isNum(px)) return '<div class="when">Add today\u2019s price at the top first.</div>';
+  if (!isNum(hi) || !isNum(lo)) return '<div class="when">Fill both prices to see the odds you would need.</div>';
+  if (hi <= px || lo >= px) return '<div class="when">\u201cIf right\u201d should be above today\u2019s price, and \u201cif wrong\u201d below it.</div>';
+  const m = ideaNums(F);
+  return '<div class="small" style="margin-top:6px">+' + fmt(m.up, 0) + '% if right, \u2212' + fmt(m.dn, 0) + '% if wrong. <b>It needs better than ' + fmt(m.be, 0) + '% odds (' + oneIn(m.be) + ')</b> to be worth it.</div>' +
+    '<div class="q">Do I believe the odds are better than that?</div>' + seg('fset', 'beat', BEAT, F.beat) +
+    (F.beat === 'no' ? '<div class="when" style="margin-top:4px">Then Set aside, or Watch with a lower price to wake it up.</div>' : '');
 }
 function vIdea() {
   const F = draft, ty = F.type, ed = F.editId && D.decisions[F.editId];
@@ -951,8 +964,12 @@ function vIdea() {
   h += '<div class="card"><div class="ch">1 \u00b7 What has to happen for this to pay, and who has to do it?</div>' + seg('fset', 'mech', MECH, F.mech) +
     '<div class="when" style="margin-top:4px">Mechanism: signed or forced. Intent: someone still has to choose. Business: operations do the work.</div>' +
     ftext('pay', 'What has to happen', 'e.g. A buyer bids before the filing; or the vote passes on 3 Feb', true) + '</div>';
-  h += '<div class="card"><div class="ch">2 \u00b7 Rough maths at today\u2019s price</div><div class="grid2">' + fnum('up', 'Upside if right (%)', 'e.g. 60') + fnum('dn', 'Downside if wrong (%)', 'e.g. 40') + '</div>' +
-    fnum('odds', 'Odds it works (%)', 'e.g. 30') + '<div id="iev">' + ideaEv(F) + '</div></div>';
+  h += '<div class="card"><div class="ch">2 \u00b7 Rough maths at today\u2019s price</div>' +
+    '<div class="when">Borrow the prices, don\u2019t work them out. Round hard; 5 minutes at most.</div>' +
+    (F.nomath === 'yes' ? '' : '<div class="grid2">' + fnum('hi', 'Price if right', 'e.g. 115') + fnum('lo', 'Price if wrong', 'e.g. 55') + '</div>' +
+      '<div class="when">If right: the author\u2019s target, trimmed, or a likely bid. If wrong: the price before the good news, or a recent low.</div>') +
+    '<div id="iev">' + ideaMath(F) + '</div>' +
+    '<div class="q">Stuck?</div>' + seg('fset', 'nomath', [{ id: 'yes', t: 'I can\u2019t do the maths' }], F.nomath) + '</div>';
   h += '<div class="card"><div class="ch">3 \u00b7 \u201cThis only works if ___\u201d</div>' + ftext('only', 'This only works if', 'The one fact everything depends on, and where to check it', true) +
     '<div class="q">Is that the author\u2019s main claim? Do I believe it?</div>' + seg('fset', 'auth', AUTH, F.auth) + '</div>';
   h += '<div class="card"><div class="ch">4 \u00b7 My call</div>' + seg('fset', 'type', [{ id: 'pass', t: 'Set aside' }, { id: 'watch', t: 'Watch' }], ty) +
@@ -974,7 +991,7 @@ function preFor(ty) {
 }
 function newDraft(base) {
   return Object.assign({ type: '', date: todayStr(), tk: '', px: '', size: '', conv: 5, p: 60, up: '', dn: '', kind: 'spec', thesis: '', src: '', variant: '', kill: '',
-    premortem: '', why: [], planned: '', fw: '', fwWhy: '', clean: '', emo: [], pre: {}, mode: '', mech: '', pay: '', odds: '', only: '', auth: '', mins: '',
+    premortem: '', why: [], planned: '', fw: '', fwWhy: '', clean: '', emo: [], pre: {}, mode: '', mech: '', pay: '', odds: '', only: '', auth: '', mins: '', hi: '', lo: '', beat: '', nomath: '',
     shNow: '', shAfter: '', mine: '', bull: '', bad: '', back: '', tr: '1', gap: '3', pmode: 'date', split: 'shares', lad: [], totSh: '', totAmt: '' }, base || {});
 }
 function loadDraft() { try { const r = localStorage.getItem(DRAFT); if (r) return newDraft(JSON.parse(r)); } catch (e) {} return newDraft(); }
@@ -1161,7 +1178,7 @@ function refreshDecide() {
   const w = $('#warn'); if (w) w.innerHTML = warnHtml();
   const c = $('#calc'); if (c) c.innerHTML = sellCalc(draft);
   const t = $('#trp'); if (t) t.innerHTML = trancheHtml();
-  const e = $('#iev'); if (e) e.innerHTML = ideaEv(draft);
+  const e = $('#iev'); if (e && document.activeElement && ['hi', 'lo', 'px'].includes(document.activeElement.dataset.f)) e.innerHTML = ideaMath(draft);
 }
 function activeNames() { const s = new Set(); holdings().concat(watching()).forEach((d) => s.add(d.tk)); return s; }
 function warnings(F0) {
@@ -1258,7 +1275,8 @@ function fieldsFrom(F, X, w) {
     flags: w.filter((x) => x.lvl === 'bad' || x.lvl === 'warn').map((x) => x.t),
     plan: Number(F.tr) > 1 ? { mode: F.pmode || 'date', split: usesDollars(F) ? 'dollars' : 'shares', gap: Number(F.gap) || 3 } : null,
     totSh: num(F.totSh), totAmt: num(F.totAmt),
-    ...(SIDE[F.type] === 'none' ? { mech: F.mech || '', pay: (F.pay || '').trim(), odds: num(F.odds), only: (F.only || '').trim(), auth: F.auth || '', mins: num(F.mins), kill: F.type === 'watch' ? (F.kill || '').trim() : '' } : {}) };
+    ...(SIDE[F.type] === 'none' ? { mech: F.mech || '', pay: (F.pay || '').trim(), odds: num(F.odds), hi: F.nomath === 'yes' ? null : num(F.hi), lo: F.nomath === 'yes' ? null : num(F.lo), beat: F.nomath === 'yes' ? '' : F.beat || '', nomath: F.nomath || '',
+      up: F.nomath !== 'yes' && ideaNums(F) ? Math.round(ideaNums(F).up) : null, dn: F.nomath !== 'yes' && ideaNums(F) ? Math.round(ideaNums(F).dn) : null, only: (F.only || '').trim(), auth: F.auth || '', mins: num(F.mins), kill: F.type === 'watch' ? (F.kill || '').trim() : '' } : {}) };
 }
 
 /* ---------- Guarded edit: everything for 24 hours after logging, then facts only plus dated amendments ---------- */
@@ -1273,7 +1291,7 @@ function toDraft(d) {
     clean: d.clean || '', emo: (d.emo || []).slice(), pre: Object.assign({}, d.pre || {}), shNow: v0(d.shNow), shAfter: v0(d.shAfter), mine: v0(d.mine), bull: v0(d.bull), bad: v0(d.bad), back: d.back || '',
     tr: String(tr.length || 1), gap: String((d.plan && d.plan.gap) || (tr.length > 1 && tr[0].date && tr[1].date ? diffDays(tr[0].date, tr[1].date) : 3)),
     pmode: (d.plan && d.plan.mode) || 'date', split: (d.plan && d.plan.split) || 'shares', lad: tr.map((t) => (t.px == null ? '' : t.px)), totSh: v0(d.totSh), totAmt: v0(d.totAmt), editId: d.id,
-    mech: d.mech || '', pay: d.pay != null ? d.pay : SIDE[d.type] === 'none' ? (d.thesis || '') : '', odds: v0(d.odds), only: d.only || '', auth: d.auth || '', mins: v0(d.mins) });
+    mech: d.mech || '', pay: d.pay != null ? d.pay : SIDE[d.type] === 'none' ? (d.thesis || '') : '', odds: v0(d.odds), hi: v0(d.hi), lo: v0(d.lo), beat: d.beat || '', nomath: d.nomath || '', only: d.only || '', auth: d.auth || '', mins: v0(d.mins) });
 }
 function startEdit(id) {
   const d = D.decisions[id]; if (!d) return;
@@ -1317,7 +1335,9 @@ function reasoningHtml(d) {
   add('Clean slate', d.clean === 'yes' ? 'Would buy at this size' : d.clean === 'no' ? 'Would not buy at this size' : '');
   add('How likely', isNum(num(d.p)) ? d.p + '%' : ''); add('Conviction', isNum(num(d.conv)) ? d.conv + '/10' : '');
   if (SIDE[d.type] === 'none') {
-    const m = [isNum(num(d.up)) ? fmt(d.up) + '% up' : '', isNum(num(d.dn)) ? fmt(d.dn) + '% down' : '', isNum(num(d.odds)) ? fmt(d.odds) + '% odds' : ''].filter(Boolean).join(' · ');
+    const n = ideaNums(d), b = BEAT.find((x) => x.id === d.beat);
+    const m = d.nomath === 'yes' ? 'Can\u2019t do the maths' : n ? '$' + fmt(d.hi, 2) + ' if right (+' + fmt(n.up, 0) + '%) \u00b7 $' + fmt(d.lo, 2) + ' if wrong (\u2212' + fmt(n.dn, 0) + '%) \u00b7 needs ' + fmt(n.be, 0) + '% odds' + (b ? ' \u00b7 better than that? ' + b.t : '')
+      : [isNum(num(d.up)) ? fmt(d.up) + '% up' : '', isNum(num(d.dn)) ? fmt(d.dn) + '% down' : '', isNum(num(d.odds)) ? fmt(d.odds) + '% odds' : ''].filter(Boolean).join(' \u00b7 ');
     add('Rough maths', m); add('Only works if', d.only); add('Author’s claim?', (AUTH.find((x) => x.id === d.auth) || {}).t); add('Minutes', isNum(num(d.mins)) ? fmt(d.mins, 0) : '');
   }
   add(SIDE[d.type] === 'none' ? 'Author would be wrong about' : 'Variant view', d.variant); add(killLbl(d), d.kill); add('Way back in', d.back); add('Pre-mortem', d.premortem);

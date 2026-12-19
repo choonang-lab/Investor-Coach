@@ -35,7 +35,9 @@ no live market data (the user types prices in).
   rising price for Watch (dir 1) and a falling one for Set aside. Book shows them under **Ideas**. Type ids stay `pass`/`watch`.
   **v18 (owner asked 19 Dec 2026, after the CGON review): Decide is split.** The picker offers **Judge an idea** (`draft.mode='idea'`,
   `vIdea`) or a trade/hold (`TRADE_IDS`). The idea form is the four questions the owner kept: 1 what has to happen (`mech` M/I/B +
-  `pay`), 2 rough maths (`up`/`dn`/`odds`, live expected value `ideaEv`), 3 "only works if" (`only`) + is it the author's claim
+  `pay`), 2 rough maths (**v19, owner asked 19 Dec: two prices** `hi`/`lo` vs `px` → `up`/`dn` saved rounded; the app shows the break-even odds
+  `dn/(up+dn)` as "about 1 in N" and asks `beat` yes/no/unsure; `nomath='yes'` = "I can't do the maths", hides the prices; v18's typed `odds` is only read for old
+  entries — the owner found guessing odds the hard part), 3 "only works if" (`only`) + is it the author's claim
   (`auth` believe/doubt/mine; the old Q5 folded in), 4 the call last (`type` pass/watch, `kill` = wake-up, required on Watch, `p`,
   `mins`). No trade buttons, mood, framework or pre-flight. `thesis` is composed (`ideaThesis`: "[Intent] pay") so Book and old
   readers still work. Old Q3 "fits my system" was dropped (box-filling; the idea-cap warning covers it). Old ideas without `pay`
