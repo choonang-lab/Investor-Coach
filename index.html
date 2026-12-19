@@ -211,6 +211,7 @@ select{width:100%}
 .dot.warn{background:var(--warn)}
 .dot.bad{background:var(--bad)}
 .dot.good{background:var(--good)}
+.lbl.done{text-decoration:line-through;opacity:.6}
 .rt{font-size:19px;font-weight:650;line-height:1.35;margin:4px 0 6px}
 .quote{border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:8px 0;font-size:15px}
 .kill{background:var(--bad-soft);border-radius:8px;padding:6px 10px;margin:6px 0;font-size:14px}
@@ -276,7 +277,7 @@ ol.steps li{margin:5px 0}
 <nav id="tabbar"></nav>
 <div id="toast"></div>
 <script>
-const BUILD = 'v16';
+const BUILD = 'v17';
 const KEY = 'ic_data';
 const GHKEY = 'ic_gh';
 const DIRTY = 'ic_dirty';
@@ -623,7 +624,7 @@ function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 /* ---------- State ---------- */
 function blank() {
   return { v: 1, settings: { tradeBudget: 6, coolHours: 24, ideaCap: 10, maxPos: 15, lossSpec: 1, lossCore: 2, port: '' },
-    decisions: {}, deleted: {}, days: {}, weeks: {}, cards: {}, myCards: {}, learn: { start: null, done: {}, drills: {}, checks: {}, pre: {}, said: {}, st: {} }, lastBackup: null, savedAt: null };
+    decisions: {}, deleted: {}, days: {}, weeks: {}, cards: {}, myCards: {}, sat: {}, learn: { start: null, done: {}, drills: {}, checks: {}, pre: {}, said: {}, st: {} }, lastBackup: null, savedAt: null };
 }
 function fill(d, b) {
   for (const k in b) {
@@ -806,8 +807,62 @@ function todoExport() {
   const s = todayStr(), all = decs(), items = [];
   all.filter((d) => d.status === 'cooling').forEach((d) => items.push({ t: 'Cooling off: ' + T(d.type).t + ' ' + d.tk, lvl: 'warn' }));
   all.forEach((d) => { if (d.status === 'done' && d.tranches) d.tranches.forEach((t) => { if (!t.st && t.date && t.date <= s) items.push({ t: 'Step ' + t.n + ' of ' + t.of + ' due: ' + T(d.type).t + ' ' + d.tk, lvl: 'warn' }); }); });
+  const so = satOpen(); if (so) items.push({ t: 'Saturday check: ' + plural(so, 'decision') + ' open', lvl: 'warn' });
   attnList(s, all).forEach((x) => items.push({ t: x.t, lvl: x.lvl }));
   return { at: new Date().toISOString(), day: s, items };
+}
+/* ---------- Saturday check (v17): read-only list from the weekly cloud check ----------
+   The cloud check writes saturday-check.json beside the backup in the private data repo.
+   Read-only here: a decision clears when the journal logs it after the run; 'claude' items get a Done tick (D.sat). */
+const SATKEY = 'ic_sat', SAT_COUNTS = ['buy', 'add', 'trim', 'sell', 'hold'];
+function satGet() { try { return JSON.parse(localStorage.getItem(SATKEY)) || null; } catch (e) { return null; } }
+async function satFetch(force) {
+  if (!ghOn() || !navigator.onLine) return;
+  const last = +localStorage.getItem('ic_sat_at') || 0;
+  if (!force && Date.now() - last < 30 * 60e3) return;
+  localStorage.setItem('ic_sat_at', String(Date.now()));
+  try {
+    const g = ghCfg(), dir = (g.path || '').includes('/') ? g.path.replace(/[^/]*$/, '') : '';
+    const r = await ghGet(Object.assign({}, g, { path: dir + 'saturday-check.json' }));
+    if (!r || !r.data || !r.data.date) return;
+    const old = localStorage.getItem(SATKEY), now = JSON.stringify(r.data);
+    localStorage.setItem(SATKEY, now);
+    if (old !== now && view === 'today') render();
+  } catch (e) {}
+}
+function satState(it, sat) {
+  if (it.done) return 'Done';
+  if (((D.sat || {})[sat.date] || {})[it.n]) return 'Done';
+  const tks = (it.tk || []).map((x) => String(x).toUpperCase()), since = sat.at || sat.date;
+  if (it.how !== 'claude' && tks.length && tks.every((tk) => decs().some((d) => d.status === 'done' && SAT_COUNTS.includes(d.type) &&
+    String(d.tk || '').toUpperCase() === tk && ((d.at || '') >= since || (d.date || '') > sat.date)))) return 'Logged';
+  return '';
+}
+function satOpen() {
+  const sat = satGet();
+  if (!sat || diffDays(sat.date, todayStr()) > 8) return 0;
+  return (sat.items || []).filter((it) => !satState(it, sat)).length;
+}
+function satCard() {
+  const sat = satGet();
+  if (!sat) return '';
+  const s = todayStr(), age = diffDays(sat.date, s);
+  const items = (sat.items || []).map((it) => Object.assign({}, it, { st: satState(it, sat) }))
+    .sort((a, b) => (a.st ? 1 : 0) - (b.st ? 1 : 0) || a.n - b.n);
+  const open = items.filter((it) => !it.st).length;
+  let h = '<div class="card"><div class="ch"><span class="kicker">Saturday check \u00b7 ' + nice(sat.date) + '</span>' + (age > 8 ? '<span class="chip bad">Late</span>' : '') + '</div>' +
+    '<div class="h2">' + (!items.length ? 'Nothing to decide' : open ? plural(open, 'decision') + ' open' : 'All decided') + '</div>';
+  if (age > 8) h += '<div class="small">No new check since then. One should have run on Saturday morning: tell Claude.</div>';
+  items.forEach((it) => {
+    const late = it.due && it.due < s && !it.st;
+    const when = (it.due ? (it.due < s ? 'was due ' : 'by ') + nice(it.due) : '') + (it.st ? '' : (it.due ? ' \u00b7 ' : '') + (it.how === 'claude' ? 'ask Claude' : 'clears when you log it'));
+    h += '<div class="tw"><div class="dot ' + (it.st ? 'good' : late ? 'bad' : 'warn') + '"></div><div class="lbl small' + (it.st ? ' done' : '') + '" style="flex:1"><b>' + esc((it.tk || []).join(', ')) + '</b> ' + esc(it.t) +
+      (when ? '<div class="when">' + esc(when) + '</div>' : '') + '</div>' +
+      (it.st ? '<span class="chip good">' + it.st + '</span>' : it.how === 'claude' ? '<button class="btn sm ghost" data-act="satdone" data-k="' + esc(sat.date) + '" data-v="' + it.n + '">Done</button>'
+        : '<button class="btn sm ghost" data-act="tab" data-v="decide">Log</button>') + '</div>';
+  });
+  if (sat.ideas && sat.ideas.length) h += '<div class="small" style="margin-top:8px"><b>Ideas waiting:</b> ' + esc(sat.ideas.map((i) => i.tk).join(', ')) + '. Send Claude \u201creview ideas\u201d with the links, two at most.</div>';
+  return h + '</div>';
 }
 function vToday() {
   const s = todayStr(), mk = s.slice(0, 7), dd = D.days[s] || {}, all = decs();
@@ -838,6 +893,8 @@ function vToday() {
         '<div class="actions"><button class="btn" data-act="trdo" data-k="' + d.id + '" data-v="' + i + '">Done</button><button class="btn ghost" data-act="trskip" data-k="' + d.id + '" data-v="' + i + '">Skip (needs a new fact)</button></div></div>';
     });
   });
+
+  h += satCard();
 
   const nudges = attnList(s, all), due = dueList();
   if (nudges.length) {
@@ -1770,7 +1827,7 @@ function mergeIn(inc, quiet) {
     if (!D.decisions[id]) added++;
     D.decisions[id] = deepFill(D.decisions[id], inc.decisions[id]);
   }
-  ['days', 'weeks', 'cards', 'myCards', 'settings', 'learn'].forEach((k) => { D[k] = deepFill(D[k] || {}, inc[k] || {}); });
+  ['days', 'weeks', 'cards', 'myCards', 'settings', 'learn', 'sat'].forEach((k) => { D[k] = deepFill(D[k] || {}, inc[k] || {}); });
   if (quiet) persist(); else save();
   return added;
 }
@@ -1841,6 +1898,9 @@ document.addEventListener('click', (e) => {
     const pick = pool.length ? pool[Math.abs(hash(String(Date.now()))) % Math.min(pool.length, 5)] : null;
     if (pick) { x.card = pick.id; x.cardDone = null; persist(); render(); }
     return;
+  }
+  if (a === 'satdone') {
+    D.sat = D.sat || {}; D.sat[k] = D.sat[k] || {}; D.sat[k][v] = new Date().toISOString(); save(); render(); toast('Marked done'); return;
   }
   if (a === 'trdo' || a === 'trskip') {
     const d = D.decisions[k], t = d && d.tranches && d.tranches[Number(v)]; if (!t) return;
@@ -1973,11 +2033,12 @@ document.addEventListener('change', (e) => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && localStorage.getItem(DIRTY) && ghOn()) { clearTimeout(syncTimer); ghPush(); }
-  if (document.visibilityState === 'visible' && view === 'today') render();
+  if (document.visibilityState === 'visible' && view === 'today') { render(); satFetch(); }
 });
 
 /* ---------- Start ---------- */
 render();
+satFetch(true);
 if (ghOn() && (localStorage.getItem(DIRTY) || localStorage.getItem('ic_todo_day') !== todayStr())) setTimeout(ghPush, 1500);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
