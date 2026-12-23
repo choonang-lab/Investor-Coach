@@ -247,6 +247,10 @@ svg.chart{width:100%;height:auto;display:block}
 .field{display:block;margin:10px 0}
 .field>span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px;font-variant-numeric:tabular-nums}
 .field input:not([type=range]):not([type=checkbox]){width:100%}
+/* iOS Safari gives date inputs an intrinsic width, centred text and extra height: make them match text boxes */
+.grid2>*{min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:0}
 .build{font-size:12px;color:var(--muted);text-align:center;margin:var(--space-6) 0 var(--space-4);font-variant-numeric:tabular-nums}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 h3.sec{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:18px 0 8px;font-weight:700}
@@ -277,7 +281,7 @@ ol.steps li{margin:5px 0}
 <nav id="tabbar"></nav>
 <div id="toast"></div>
 <script>
-const BUILD = 'v19';
+const BUILD = 'v20';
 const KEY = 'ic_data';
 const GHKEY = 'ic_gh';
 const DIRTY = 'ic_dirty';
