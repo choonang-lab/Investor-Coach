@@ -102,3 +102,4 @@ no live market data (the user types prices in).
 7. **Look = Personal App Kit (v12):** `~/app-kit` tokens pasted at the top of `<style>`, `<html data-domain="invest">` (navy).
    Old names `--card`/`--mute` are aliases of `--surface`/`--muted`. Screen header = `main>.kicker` (eyebrow) + `main>.h2`
    (Archivo 800 title); card kickers are muted. Build marker sits at the bottom of Today.
+8. **Frame (v21, 24 Dec 2026):** shared App Kit frame (`~/app-kit/DESIGN.md`, Layout shell): icon-and-word tab bar, scrolling header with the app name on the first tab and the tab name elsewhere, More page in the shared order and words, a Theme switch (`ic_theme`, phone only). The sticky top bar is gone: trades used this month shows on Today and on Decide. `hdr(eyebrow, title)` opens each tab. The File path field shows only if a non-default path is saved. Learn moves into More after 31 Jan 2027 (at most five tabs).

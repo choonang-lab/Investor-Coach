@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Investor">
 <meta name="theme-color" content="#284B7A">
+<script id="theme-boot">(function(){try{var t=localStorage.getItem('ic_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Archivo for screen titles only. Loaded without blocking the first paint; offline it falls back to Helvetica Neue. -->
@@ -134,10 +135,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font-body);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line)}
-.brand{font-weight:700;font-size:15px;color:var(--ink-2)}
-.wk{font-size:13px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
-main{max-width:var(--content-max);margin:0 auto;padding:12px 16px calc(84px + env(safe-area-inset-bottom))}
+main{max-width:var(--content-max);margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 16px calc(92px + env(safe-area-inset-bottom))}
 nav#tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:2px;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6}
 nav#tabbar button{flex:1;min-width:0;min-height:var(--tap-min);background:none;border:0;border-radius:10px;padding:5px 0 4px;color:var(--muted);font:inherit;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
 nav#tabbar button.on{color:var(--accent);background:var(--accent-soft)}
@@ -149,8 +147,10 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stro
 .ch{font-weight:800;font-size:17px;line-height:1.3;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .kicker{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
 /* Screen header (AppHeader): the kicker + .h2 that open a screen become eyebrow + Archivo title */
-main>.kicker{font-size:13px;text-transform:none;letter-spacing:.02em;font-weight:400}
-main>.h2{font-family:var(--font-display);font-weight:800;font-size:28px;line-height:1.15;margin:4px 0 8px}
+main>.kicker{margin:0 2px;font-size:13px;text-transform:none;letter-spacing:.02em;font-weight:400;font-variant-numeric:tabular-nums}
+main>.h2{font-family:var(--font-display);font-weight:800;font-size:28px;line-height:1.15;margin:4px 2px 8px}
+main>.h2+.card,main>.h2+.note,main>.h2+.datebar,main>.h2+details{margin-top:var(--space-6)}
+main>.link:first-child{margin-top:-10px}
 .h2{font-size:20px;font-weight:700;margin:2px 0 4px}
 .mute{color:var(--mute)}
 .small{font-size:14px}
@@ -164,7 +164,7 @@ main>.h2{font-family:var(--font-display);font-weight:800;font-size:28px;line-hei
 .typegrid button{background:var(--chip);border:1px solid var(--line-strong);border-radius:var(--radius-md);min-height:var(--tap-min);padding:9px 4px;font:inherit;font-size:14px;color:var(--ink)}
 .typegrid button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chipb{min-height:38px;background:var(--chip);border:1px solid var(--line-strong);border-radius:var(--radius-pill);padding:8px 14px;font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
+.chipb{min-height:var(--tap-min);background:var(--chip);border:1px solid var(--line-strong);border-radius:var(--radius-pill);padding:8px 14px;font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 .chipb.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .chipb.on.hot{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
 input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:8px 10px}
@@ -178,7 +178,7 @@ select{width:100%}
 .btn:focus-visible,.seg button:focus-visible,.chipb:focus-visible,.typegrid button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .btn.sm{padding:6px 12px;font-size:13px}
 .btn.big{flex:1;padding:13px}
-.link{background:none;border:0;padding:0;font:inherit;color:var(--accent);font-weight:600;text-decoration:underline}
+.link{background:none;border:0;padding:0 2px;min-height:var(--tap-min);font:inherit;color:var(--accent);font-weight:600;text-decoration:underline}
 .chip{display:inline-block;padding:2px 8px;border-radius:var(--radius-pill);font-size:12px;font-weight:600;background:var(--chip);color:var(--mute);white-space:nowrap}
 .chip.good{background:var(--good-soft);color:var(--good)}
 .chip.bad{background:var(--bad-soft);color:var(--bad)}
@@ -257,8 +257,10 @@ h3.sec{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--
 .q{font-weight:600;font-size:14px;margin:12px 0 6px}
 details>summary{list-style:none;cursor:pointer}
 details>summary::-webkit-details-marker{display:none}
+/* the whole card heading opens the card, not just its words */
+details.card>summary{margin:calc(-1*var(--space-4));padding:var(--space-4)}
 details.card>summary{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-summary.q{color:var(--accent)}
+summary.q{color:var(--accent);margin:0;min-height:var(--tap-min);display:flex;align-items:center}
 .rrow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .lv{letter-spacing:2px;color:var(--accent);font-size:11px}
 .inline{display:flex;gap:8px;align-items:center;font-size:14px;margin:10px 0 4px}
@@ -276,12 +278,11 @@ ol.steps li{margin:5px 0}
 </style>
 </head>
 <body>
-<header><div class="brand">Investor Coach</div><div id="sub" class="wk"></div></header>
 <main id="main"></main>
 <nav id="tabbar"></nav>
 <div id="toast"></div>
 <script>
-const BUILD = 'v20';
+const BUILD = 'v21';
 const KEY = 'ic_data';
 const GHKEY = 'ic_gh';
 const DIRTY = 'ic_dirty';
@@ -642,7 +643,7 @@ function load() {
   return blank();
 }
 let D = load();
-function persist() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { toast('Could not save on this device'); } }
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { toast('Could not save on this phone'); } }
 function save() { D.savedAt = new Date().toISOString(); persist(); markDirty(); }
 
 function decs() { return Object.values(D.decisions).sort((a, b) => (a.date === b.date ? (a.at < b.at ? 1 : -1) : (a.date < b.date ? 1 : -1))); }
@@ -759,12 +760,12 @@ const ICONS = {
   learn: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>',
   more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>'
 };
+const hdr = (eye, t) => '<div class="kicker">' + eye + '</div><h1 class="h2">' + t + '</h1>';
+const tradesLine = () => tradesInMonth(todayStr().slice(0, 7)) + ' of ' + D.settings.tradeBudget;
 function render() {
-  const t = todayStr(), mk = t.slice(0, 7);
-  $('#sub').innerHTML = nice(t) + ' · trades ' + tradesInMonth(mk) + '/' + D.settings.tradeBudget;
   const due = dueList().length;
   $('#tabbar').innerHTML = [['today', 'Today'], ['decide', 'Decide'], ['book', 'Book'], ['learn', 'Learn'], ['review', 'Review'], ['more', 'More']].map(([id, l]) =>
-    '<button class="' + (view === id ? 'on' : '') + '" data-act="tab" data-v="' + id + '">' + ICONS[id] + l + (id === 'review' && due ? '<span class="badge">' + due + '</span>' : '') + '</button>').join('');
+    '<button class="' + (view === id ? 'on" aria-current="page' : '') + '" data-act="tab" data-v="' + id + '">' + ICONS[id] + l + (id === 'review' && due ? '<span class="badge">' + due + '</span>' : '') + '</button>').join('');
   $('#main').innerHTML = ({ today: vToday, decide: vDecide, book: vBook, learn: vLearn, review: vReview, more: vMore, editfacts: vEditFacts })[view]();
   fitAll();
 }
@@ -870,7 +871,7 @@ function satCard() {
 }
 function vToday() {
   const s = todayStr(), mk = s.slice(0, 7), dd = D.days[s] || {}, all = decs();
-  let h = '';
+  let h = hdr(nice(s) + ' · Trades ' + tradesLine(), 'Investor Coach');
   if (!all.length) {
     h += '<div class="note info"><b>Start here</b><ol>' +
       '<li>Log each current holding as a <b>Hold</b>: one-line thesis, size, conviction and kill criteria.</li>' +
@@ -960,7 +961,7 @@ function ideaMath(F) {
 }
 function vIdea() {
   const F = draft, ty = F.type, ed = F.editId && D.decisions[F.editId];
-  let h = '<div class="kicker">Judge an idea</div><div class="h2">' + (ed ? 'Edit this idea' : 'Judge an idea') + '</div><div class="small mute" style="margin-bottom:12px">Answer while you read, about 15 minutes. Your call comes last.</div>';
+  let h = '<div class="kicker">Four questions, then your call</div><div class="h2">' + (ed ? 'Edit this idea' : 'Judge an idea') + '</div><div class="small mute" style="margin-bottom:12px">Answer while you read, about 15 minutes. Your call comes last.</div>';
   if (ed) h += '<div class="note info small">Editing the idea logged ' + fmtTime(ed.at) + '. Everything can be changed until ' + fmtTime(editCloses(ed)) + '; after that only the facts.</div>';
   h += '<div class="card"><div class="grid2"><label class="field"><span>Ticker</span><input type="text" autocapitalize="characters" autocorrect="off" spellcheck="false" data-f="tk" value="' + esc(F.tk) + '"></label>' +
     '<label class="field"><span>Date (back-fill allowed)</span><input type="date" max="' + todayStr() + '" data-f="date" value="' + esc(F.date) + '"></label></div>' +
@@ -1110,7 +1111,7 @@ function vDecide() {
   if (isIdea(F)) return vIdea();
   if (!ty || !side) {
     const row = (k, v, t, sub) => '<div class="check" data-act="fset" data-k="' + k + '" data-v="' + v + '"><div class="lbl"><b>' + t + '</b><div class="when">' + sub + '</div></div><span class="mute">\u203a</span></div>';
-    return '<div class="kicker">Before you act</div><div class="h2">What are you deciding?</div><div class="small mute" style="margin-bottom:4px">Write it before you do it. Memory rewrites the reasons afterwards.</div>' +
+    return hdr('Trades this month: ' + tradesLine(), 'Decide') + '<div class="small mute" style="margin-bottom:4px">Write it before you do it. Memory rewrites the reasons afterwards.</div>' +
       '<h3 class="sec">An idea</h3><div class="card">' + row('mode', 'idea', 'Judge an idea', 'A newsletter post or your own find. Four questions, then your call: Set aside or Watch.') + '</div>' +
       '<h3 class="sec">A trade or a hold</h3><div class="card">' + TRADE_IDS.map((id) => row('type', id, T(id).t, TYPE_D[id])).join('') + '</div>';
   }
@@ -1454,7 +1455,7 @@ function vBook() {
   const hs = holdings().sort((a, b) => (num(b.size) || 0) - (num(a.size) || 0)), ws = watching();
   const closed = Object.values(latestByTicker()).filter((d) => d.type === 'sell'), aside = Object.values(latestByTicker()).filter((d) => d.type === 'pass').sort((a, b) => (a.date < b.date ? 1 : -1));
   const cap = D.settings.ideaCap, n = hs.length + ws.length;
-  let h = '<div class="kicker">Your book</div><div class="h2">' + hs.length + ' held · ' + ws.length + ' watching</div>' +
+  let h = hdr(hs.length + ' held · ' + ws.length + ' watching', 'Book') +
     '<div class="small ' + (n > cap ? '' : 'mute') + '">' + n + ' of ' + cap + ' idea slots used.' + (n > cap ? ' <b>Over the cap: something has to go.</b>' : '') + '</div>';
   if (!n && !closed.length && !aside.length) return h + '<div class="note info" style="margin-top:12px">Log a Buy, Hold or a new idea in Decide and it appears here.</div>';
   if (hs.length) {
@@ -1501,7 +1502,7 @@ function reviewForm(x) {
 }
 function vReview() {
   const due = dueList(), s = todayStr(), wk = monday(s), W = D.weeks[wk] || {};
-  let h = '<div class="kicker">Close the loop</div><div class="h2">Review</div>';
+  let h = hdr('Close the loop', 'Review');
   h += due.length ? '<h3 class="sec">Due now (' + due.length + ')</h3>' + due.map(reviewForm).join('')
     : '<div class="note info" style="margin-top:10px">No reviews due. Each decision comes back at 30, 90 and 365 days. To get feedback sooner, back-fill past decisions with their real dates.</div>';
   h += '<h3 class="sec">Weekly reflection · week of ' + nice(wk) + '</h3><div class="card">' +
@@ -1656,7 +1657,7 @@ function toolHtml(name) {
   if (name === 'breakeven') f = '<div class="grid2">' + tin(name, 'px', 'Price now', '55') + tin(name, 'mine', 'My value', '26') + '</div>' + tin(name, 'bull', 'Most bullish credible value', '75');
   if (name === 'size') f = '<div class="grid2">' + tin(name, 'port', 'Portfolio value ($)', '4000000') + tin(name, 'budget', 'Loss budget (%)', String(D.settings.lossSpec)) + tin(name, 'px', 'Price now', '55') + tin(name, 'bad', 'Bad-case price', '7') + '</div>' + tin(name, 'held', 'Shares I hold (optional)', '10000');
   if (name === 'regret') f = '<div class="grid2">' + tin(name, 'sh', 'Shares I hold', '10000') + tin(name, 'tgt', 'Target shares', '2000') + tin(name, 'px', 'Price now', '55') + tin(name, 'bull', 'Bull price', '75') + tin(name, 'mine', 'My value', '26') + tin(name, 'bad', 'Bad-case price', '7') + '</div>';
-  return '<div class="card"><div class="ch">Try it on your own numbers<span class="when">stays on this device</span></div>' + f + '<div id="to-' + name + '">' + toolOut(name) + '</div></div>';
+  return '<div class="card"><div class="ch">Try it on your own numbers<span class="when">stays on this phone</span></div>' + f + '<div id="to-' + name + '">' + toolOut(name) + '</div></div>';
 }
 function toolOut(name) {
   const t = TOOLS[name] || {}, g = (k) => num(t[k]);
@@ -1739,7 +1740,7 @@ function vLearn() {
   const L = D.learn;
   if (lesson) { const l = LESSONS.find((x) => x.id === lesson); if (l) return vLesson(l); lesson = ''; }
   const nDone = LESSONS.filter((l) => L.done[l.id]).length, wk = curWeek();
-  let h = '<div class="kicker">Learning plan</div><div class="h2">Thinking straight about selling and sizing</div>' +
+  let h = hdr('Thinking straight about selling and sizing', 'Learn') +
     '<div class="small mute">' + LESSONS.length + ' lessons, no schedule: a new idea comes first and a lesson fills the gaps. Each takes around 15 minutes: guess the answer, read for 5 minutes, say the idea back from memory, then drill it on your own holdings. The examples use made-up companies so you can see the arithmetic before applying it to your book.</div>';
   if (!L.start) h += '<div class="actions"><button class="btn big" data-act="lstart">Start the plan (week 1 starts today)</button></div>';
   else {
@@ -1759,11 +1760,19 @@ function vLearn() {
   return h;
 }
 
+/* Auto / Light / Dark: kept on this phone only, never in a backup. */
+function setLook(v) {
+  const el = document.documentElement;
+  try { if (v === 'auto') localStorage.removeItem('ic_theme'); else localStorage.setItem('ic_theme', v); } catch (e) {}
+  if (v === 'auto') el.removeAttribute('data-theme'); else el.setAttribute('data-theme', v);
+}
+function lookSeg() { return seg('look', '', [{ id: 'auto', t: 'Auto' }, { id: 'light', t: 'Light' }, { id: 'dark', t: 'Dark' }], document.documentElement.getAttribute('data-theme') || 'auto'); }
+
 /* ---------- More ---------- */
 function vMore() {
   const g = ghCfg(), st = D.settings, lb = D.lastBackup, cards = allCards();
   const hidden = RULES.filter((c) => D.cards[c.id] && D.cards[c.id].off);
-  let h = '<details class="card"><summary><b>My rulebook (' + cards.length + ' cards)</b><span class="when">tap to open</span></summary>' +
+  let h = hdr('Settings and backup', 'More') + '<details class="card"><summary><b>My rulebook (' + cards.length + ' cards)</b><span class="when">tap to open</span></summary>' +
     '<div class="small mute" style="margin:6px 0">One card a day on Today, picked from what is due and weighted toward the mistakes you tag in reviews. Cards marked pre-flight appear as a checklist on every Buy and Add.</div>' +
     CATS.map((c) => '<div class="q">' + c.t + ' <span class="when">' + c.d + '</span></div>' + cards.filter((x) => x.cat === c.id).map((x) =>
       '<div class="rrow"><div class="lbl">' + esc(x.t) + (x.pre ? ' <span class="chip info">pre-flight</span>' : '') + (x.mine ? ' <span class="chip good">mine</span>' : '') + '<div class="lv">' + levelDots(x) + '</div></div>' +
@@ -1784,23 +1793,27 @@ function vMore() {
     '<label class="field"><span>Core idea (% of portfolio)</span><input type="number" inputmode="decimal" step="0.1" min="0.1" max="20" data-act="setting" data-k="lossCore" value="' + st.lossCore + '"></label></div>' +
     '<div class="when">Set these on a quiet day. Right size = loss budget ÷ how far the stock could fall in the bad case.</div>' +
     '<label class="field"><span>Portfolio value, in the currency you type prices in (optional)</span><input type="number" inputmode="decimal" min="0" data-act="setting" data-k="port" value="' + esc(st.port) + '" placeholder="e.g. 4000000"></label>' +
-    '<div class="when">Used only to turn shares into % of the portfolio on sales and holds. Stays on this device and in your private backup.</div>' +
+    '<div class="when">Used only to turn shares into % of the portfolio on sales and holds. Stays on this phone and in your private backup.</div>' +
     '<label class="field"><span>Hard cap on any one position (% of portfolio)</span><input type="number" inputmode="decimal" min="1" max="100" data-act="setting" data-k="maxPos" value="' + st.maxPos + '"></label></div>';
 
   h += '<div class="card"><div class="ch">Reminders</div><div class="small">Adds two repeating events to your calendar: the weekly review on Sunday at 7pm and the monthly scorecard on the first Saturday.</div><div class="actions"><button class="btn" data-act="ics">Add to calendar</button></div></div>';
 
-  h += '<div class="card"><div class="ch">Backup</div><div class="small">Your journal lives only on this device. Deleting the home-screen icon deletes it. ' + (lb ? 'Last backup: ' + nice(lb.at.slice(0, 10)) + ' (' + (lb.how === 'github' ? 'GitHub' : 'file') + ').' : '<b>No backup yet.</b>') + '</div>' +
-    '<div class="actions"><button class="btn" data-act="savefile">Save backup file</button><label class="btn ghost">Restore from file<input type="file" accept="application/json,.json" data-act="restorefile" hidden></label></div>' +
-    '<div class="when" style="margin-top:8px">Restore merges: entries on this device are kept, missing ones are added.</div></div>';
+  return h +
+    '<div class="card"><div class="ch">GitHub backup</div><div class="small mute">Backs up by itself to your private repo, a few seconds after each change.</div>' +
+    '<div class="small" style="margin-top:8px" id="syncline">' + syncLine() + '</div>' +
+    '<label class="field"><span>GitHub account</span><input type="text" autocapitalize="off" autocorrect="off" spellcheck="false" data-gh="owner" value="' + esc(g.owner || '') + '"></label>' +
+    '<label class="field"><span>Private repo</span><input type="text" autocapitalize="off" autocorrect="off" spellcheck="false" data-gh="repo" value="' + esc(g.repo || '') + '" placeholder="investor-coach-data"></label>' +
+    (g.path && g.path !== 'investor-coach.json' ? '<label class="field"><span>File path</span><input type="text" autocapitalize="off" autocorrect="off" data-gh="path" value="' + esc(g.path) + '"></label>' : '') +
+    '<label class="field"><span>Token</span><input type="password" autocomplete="off" data-gh="token" value="' + esc(g.token || '') + '" placeholder="github_pat_…"></label>' +
+    '<div class="actions"><button class="btn" data-act="ghsave">Save and back up</button><button class="btn ghost" data-act="ghpull">Restore from GitHub</button>' + (g.token ? '<button class="btn ghost" data-act="ghclear">Forget token</button>' : '') + '</div>' +
+    '<div class="when" style="margin-top:10px">Use a private repo only. The token stays on this phone and is never in a backup.</div></div>' +
 
-  h += '<div class="card"><div class="ch">Automatic backup to GitHub</div><div class="small">Saves your journal to a <b>private</b> repo a few seconds after each change. Use a fine-grained token limited to that one repo, with Contents: read and write.</div>' +
-    '<label class="field"><span>GitHub owner</span><input type="text" autocapitalize="off" autocorrect="off" data-gh="owner" value="' + esc(g.owner || '') + '"></label>' +
-    '<label class="field"><span>Private repo</span><input type="text" autocapitalize="off" autocorrect="off" data-gh="repo" value="' + esc(g.repo || '') + '" placeholder="investor-coach-data"></label>' +
-    '<label class="field"><span>File path</span><input type="text" autocapitalize="off" autocorrect="off" data-gh="path" value="' + esc(g.path || 'investor-coach.json') + '"></label>' +
-    '<label class="field"><span>Token (stays on this device, never in backup files)</span><input type="password" autocomplete="off" data-gh="token" value="' + esc(g.token || '') + '"></label>' +
-    '<div class="actions"><button class="btn" data-act="ghsave">Save and back up now</button><button class="btn ghost" data-act="ghpull">Restore from GitHub</button>' + (g.token ? '<button class="btn ghost" data-act="ghclear">Forget token</button>' : '') + '</div>' +
-    '<div class="when" style="margin-top:8px" id="syncline">' + syncLine() + '</div></div>';
-  return h;
+    '<div class="card"><div class="ch">Backup file</div><div class="small mute">A second copy you keep yourself. Restoring keeps what is here and adds what is missing.</div>' +
+    '<div class="actions"><button class="btn ghost" data-act="savefile">Save backup file</button><label class="btn ghost">Restore from file<input type="file" accept="application/json,.json" data-act="restorefile" hidden></label></div>' +
+    '<div class="when" style="margin-top:10px">' + (lb ? 'Last backup: ' + nice(lb.at.slice(0, 10)) + ' (' + (lb.how === 'github' ? 'GitHub' : 'file') + ').' : '<b>No backup yet.</b>') + ' Deleting the home-screen icon deletes this app’s data.</div></div>' +
+
+    '<div class="card"><div class="ch">Theme</div>' + lookSeg() + '</div>' +
+    '<div class="build">Investor Coach · build <span title="build">' + BUILD + '</span></div>';
 }
 
 /* ---------- GitHub backup ---------- */
@@ -1925,6 +1938,7 @@ function rateCard(id, lived) {
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return;
   const a = el.dataset.act, k = el.dataset.k, v = el.dataset.v, s = todayStr();
+  if (a === 'look') { setLook(v); render(); return; }
   if (a === 'tab') { view = v; if (v === 'learn') lesson = ''; render(); window.scrollTo(0, 0); return; }
   if (a === 'lopen') { view = 'learn'; lesson = k || ''; render(); window.scrollTo(0, 0); return; }
   if (a === 'lstart') { D.learn.start = s; save(); render(); toast('Week 1 starts today'); return; }
@@ -2023,7 +2037,7 @@ document.addEventListener('click', (e) => {
   if (a === 'savefile') { saveFile(); return; }
   if (a === 'ghsave') {
     const g = {}; document.querySelectorAll('[data-gh]').forEach((i) => { g[i.dataset.gh] = i.value.trim(); });
-    if (!g.owner || !g.repo || !g.token) { toast('Fill in owner, repo and token'); return; }
+    if (!g.owner || !g.repo || !g.token) { toast('Fill in account, repo and token'); return; }
     localStorage.setItem(GHKEY, JSON.stringify(g)); localStorage.setItem(DIRTY, '1'); ghPush(); return;
   }
   if (a === 'ghpull') {
@@ -2033,7 +2047,7 @@ document.addEventListener('click', (e) => {
       .catch((err) => setSync('Restore failed: ' + err.message));
     return;
   }
-  if (a === 'ghclear') { const g = ghCfg(); delete g.token; localStorage.setItem(GHKEY, JSON.stringify(g)); setSync(''); render(); toast('Token removed from this device'); }
+  if (a === 'ghclear') { const g = ghCfg(); delete g.token; localStorage.setItem(GHKEY, JSON.stringify(g)); setSync(''); render(); toast('Token removed from this phone'); }
 });
 let noteTimer = null, wkTimer = null;
 document.addEventListener('toggle', (e) => fitAll(e.target), true);
