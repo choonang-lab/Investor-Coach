@@ -190,6 +190,14 @@ select{width:100%}
 .check.done .box{background:var(--good);border-color:var(--good)}
 .check.done .box::after{content:"";width:6px;height:11px;border:solid var(--on-accent);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .check.done .ct{color:var(--mute)}
+.tj{display:flex;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.tj:first-child{border-top:0}
+.tjb{width:var(--tap-min);height:var(--tap-min);margin-left:-11px;flex-shrink:0;display:grid;place-items:center;background:none;border:0;padding:0;cursor:pointer}
+.tjb:focus-visible{outline:3px solid var(--accent);outline-offset:-4px}
+.tj a{color:var(--accent);display:inline-block;padding:6px 0}
+.tj.done .box{background:var(--good);border-color:var(--good)}
+.tj.done .box::after{content:"";width:6px;height:11px;border:solid var(--on-accent);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.tj.done .lbl{text-decoration:line-through;opacity:.6}
 .card>.check:first-child{border-top:0;padding-top:0}
 .when{font-size:12px;color:var(--mute)}
 .note{border-radius:var(--radius-md);padding:12px 14px;margin:0 0 12px;font-size:15px}
@@ -282,7 +290,7 @@ ol.steps li{margin:5px 0}
 <nav id="tabbar"></nav>
 <div id="toast"></div>
 <script>
-const BUILD = 'v21';
+const BUILD = 'v22';
 const KEY = 'ic_data';
 const GHKEY = 'ic_gh';
 const DIRTY = 'ic_dirty';
@@ -629,7 +637,7 @@ function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 /* ---------- State ---------- */
 function blank() {
   return { v: 1, settings: { tradeBudget: 6, coolHours: 24, ideaCap: 10, maxPos: 15, lossSpec: 1, lossCore: 2, port: '' },
-    decisions: {}, deleted: {}, days: {}, weeks: {}, cards: {}, myCards: {}, sat: {}, learn: { start: null, done: {}, drills: {}, checks: {}, pre: {}, said: {}, st: {} }, lastBackup: null, savedAt: null };
+    decisions: {}, deleted: {}, days: {}, weeks: {}, cards: {}, myCards: {}, sat: {}, tj: {}, learn: { start: null, done: {}, drills: {}, checks: {}, pre: {}, said: {}, st: {} }, lastBackup: null, savedAt: null };
 }
 function fill(d, b) {
   for (const k in b) {
@@ -834,6 +842,45 @@ async function satFetch(force) {
     localStorage.setItem(SATKEY, now);
     if (old !== now && view === 'today') render();
   } catch (e) {}
+}
+/* ---------- To judge (v22): new newsletter ideas not logged yet ----------
+   Claude's sweep writes to-judge.json beside the backup: {at, ideas[{id, tk, name, date, link, from, added, closed}]}.
+   Read-only here. Each idea is one checkbox: a tick is D.tj[id] = time (0 = unticked, so a merge cannot tick it again);
+   logging the idea ticks it too. Ticked ideas show for the rest of that day, then go. No to-do is sent to Today hub. */
+const TJKEY = 'ic_tj', TJ_MAX = 5, TJ_DAYS = 28;
+function tjGet() { try { const r = JSON.parse(localStorage.getItem(TJKEY)); return (r && Array.isArray(r.ideas)) ? r.ideas : []; } catch (e) { return []; } }
+async function tjFetch(force) {
+  if (!ghOn() || !navigator.onLine) return;
+  if (!force && Date.now() - (+localStorage.getItem('ic_tj_at') || 0) < 30 * 60e3) return;
+  localStorage.setItem('ic_tj_at', String(Date.now()));
+  try {
+    const g = ghCfg(), dir = (g.path || '').includes('/') ? g.path.replace(/[^/]*$/, '') : '';
+    const r = await ghGet(Object.assign({}, g, { path: dir + 'to-judge.json' }));
+    if (!r || !r.data || !Array.isArray(r.data.ideas)) return;
+    const old = localStorage.getItem(TJKEY), now = JSON.stringify(r.data);
+    localStorage.setItem(TJKEY, now);
+    if (old !== now && view === 'decide' && !isIdea(draft) && !draft.type) render();
+  } catch (e) {}
+}
+function tjBase(t) { return String(t || '').toUpperCase().split(/[.:]/)[0].trim(); }
+/* '' = open, else the time it was ticked or logged */
+function tjDone(it) {
+  const d = decs().find((x) => ((x.src || '').includes(it.link) || (tjBase(x.tk) === tjBase(it.tk) && (x.type === 'pass' || x.type === 'watch') && x.date >= it.date)));
+  return (d && d.at) || (D.tj || {})[it.id] || '';
+}
+function tjCard() {
+  const s = todayStr();
+  const list = tjGet().filter((it) => it && it.id && !it.closed && diffDays(it.added, s) <= TJ_DAYS).map((it) => ({ it, done: tjDone(it) }))
+    .filter((x) => !x.done || ds(new Date(x.done)) === s).sort((a, b) => (a.it.date < b.it.date ? 1 : -1));
+  const open = list.filter((x) => !x.done), shown = open.slice(0, TJ_MAX), more = open.length - shown.length;
+  if (!list.length) return '';
+  return '<h3 class="sec">To judge (' + open.length + ')</h3><div class="card">' + shown.concat(list.filter((x) => x.done)).map((x) => {
+    const it = x.it, url = /^https:\/\//.test(it.link || '') ? it.link : '';
+    return '<div class="tj' + (x.done ? ' done' : '') + '"><button class="tjb" role="checkbox" aria-checked="' + !!x.done + '" aria-label="Clear ' + esc(it.tk) + '" data-act="tjtick" data-k="' + esc(it.id) + '"><span class="box"></span></button>' +
+      '<div class="lbl"><b>' + esc(it.tk) + '</b> ' + esc(it.name) + '<div class="when">' + esc(it.from) + ' \u00b7 ' + nice(it.date) + (url ? ' \u00b7 <a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Read the post</a>' : '') + '</div></div>' +
+      (x.done ? '' : '<button class="btn sm ghost" data-act="tjopen" data-k="' + esc(it.id) + '">Judge</button>') + '</div>';
+  }).join('') + (more > 0 ? '<div class="when" style="margin-top:8px">' + more + ' more will show as you clear these.</div>' : '') +
+    '<div class="when" style="margin-top:8px">Tick to clear one without judging it. Logging an idea ticks it for you.</div></div>';
 }
 function satState(it, sat) {
   if (it.done) return 'Done';
@@ -1111,7 +1158,7 @@ function vDecide() {
   if (isIdea(F)) return vIdea();
   if (!ty || !side) {
     const row = (k, v, t, sub) => '<div class="check" data-act="fset" data-k="' + k + '" data-v="' + v + '"><div class="lbl"><b>' + t + '</b><div class="when">' + sub + '</div></div><span class="mute">\u203a</span></div>';
-    return hdr('Trades this month: ' + tradesLine(), 'Decide') + '<div class="small mute" style="margin-bottom:4px">Write it before you do it. Memory rewrites the reasons afterwards.</div>' +
+    return hdr('Trades this month: ' + tradesLine(), 'Decide') + '<div class="small mute" style="margin-bottom:4px">Write it before you do it. Memory rewrites the reasons afterwards.</div>' + tjCard() +
       '<h3 class="sec">An idea</h3><div class="card">' + row('mode', 'idea', 'Judge an idea', 'A newsletter post or your own find. Four questions, then your call: Set aside or Watch.') + '</div>' +
       '<h3 class="sec">A trade or a hold</h3><div class="card">' + TRADE_IDS.map((id) => row('type', id, T(id).t, TYPE_D[id])).join('') + '</div>';
   }
@@ -1890,7 +1937,7 @@ function mergeIn(inc, quiet) {
     if (!D.decisions[id]) added++;
     D.decisions[id] = deepFill(D.decisions[id], inc.decisions[id]);
   }
-  ['days', 'weeks', 'cards', 'myCards', 'settings', 'learn', 'sat'].forEach((k) => { D[k] = deepFill(D[k] || {}, inc[k] || {}); });
+  ['days', 'weeks', 'cards', 'myCards', 'settings', 'learn', 'sat', 'tj'].forEach((k) => { D[k] = deepFill(D[k] || {}, inc[k] || {}); });
   if (quiet) persist(); else save();
   return added;
 }
@@ -1939,7 +1986,7 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return;
   const a = el.dataset.act, k = el.dataset.k, v = el.dataset.v, s = todayStr();
   if (a === 'look') { setLook(v); render(); return; }
-  if (a === 'tab') { view = v; if (v === 'learn') lesson = ''; render(); window.scrollTo(0, 0); return; }
+  if (a === 'tab') { view = v; if (v === 'learn') lesson = ''; render(); window.scrollTo(0, 0); if (v === 'decide') tjFetch(); return; }
   if (a === 'lopen') { view = 'learn'; lesson = k || ''; render(); window.scrollTo(0, 0); return; }
   if (a === 'lstart') { D.learn.start = s; save(); render(); toast('Week 1 starts today'); return; }
   if (a === 'ldone') { if (D.learn.done[k]) delete D.learn.done[k]; else D.learn.done[k] = s; D.learn.st[k] = 3; save(); render(); if (D.learn.done[k]) toast('Lesson done'); return; }
@@ -1965,6 +2012,16 @@ document.addEventListener('click', (e) => {
   }
   if (a === 'satdone') {
     D.sat = D.sat || {}; D.sat[k] = D.sat[k] || {}; D.sat[k][v] = new Date().toISOString(); save(); render(); toast('Marked done'); return;
+  }
+  if (a === 'tjtick') {
+    const it = tjGet().find((x) => x.id === k); if (!it) return;
+    D.tj = D.tj || {};
+    if (!D.tj[k] && tjDone(it)) { toast('Already logged'); return; }
+    D.tj[k] = D.tj[k] ? 0 : new Date().toISOString(); save(); render(); toast(D.tj[k] ? 'Cleared. Tap again to undo' : 'Back on the list'); return;
+  }
+  if (a === 'tjopen') {
+    const it = tjGet().find((x) => x.id === k); if (!it) return;
+    draft = newDraft({ mode: 'idea', tk: it.tk, src: it.link }); keepDraft(); render(); window.scrollTo(0, 0); return;
   }
   if (a === 'trdo' || a === 'trskip') {
     const d = D.decisions[k], t = d && d.tranches && d.tranches[Number(v)]; if (!t) return;
@@ -2098,11 +2155,12 @@ document.addEventListener('change', (e) => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && localStorage.getItem(DIRTY) && ghOn()) { clearTimeout(syncTimer); ghPush(); }
   if (document.visibilityState === 'visible' && view === 'today') { render(); satFetch(); }
+  if (document.visibilityState === 'visible') tjFetch();
 });
 
 /* ---------- Start ---------- */
 render();
-satFetch(true);
+satFetch(true); tjFetch(true);
 if (ghOn() && (localStorage.getItem(DIRTY) || localStorage.getItem('ic_todo_day') !== todayStr())) setTimeout(ghPush, 1500);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>

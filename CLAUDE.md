@@ -57,6 +57,12 @@ no live market data (the user types prices in).
   lists the items; a `how:journal` item clears when a buy/add/trim/sell/hold on every ticker is logged after the file's `at`;
   `how:claude` items get a Done tick in `D.sat[date][n]` (merged by `mergeIn`). Older than 8 days → "Late". Open items add one line
   to `todo`. The file is written by the owner's weekly cloud check; this repo never holds its content.
+- **To judge (v22, owner asked 26 Dec 2026):** a checklist at the top of Decide of new newsletter ideas not logged yet, one checkbox each. `tjFetch`
+  reads `to-judge.json` (`{at, ideas[{id, tk, name, date, link, from, added, closed}]}`) beside the backup (same token; cached in `ic_tj`, not backed up).
+  A tick is `D.tj[id]` = time, `0` = unticked (never delete the key: the merge would tick it again). Logging the idea (same link, or same ticker as pass/watch
+  on or after the post date) ticks it. Ticked ones stay for the day, then go; five open at most, hidden after 28 days. **Judge** opens the idea form with ticker
+  and source filled. Name, date and link only: never the claimed upside or Claude's view (the owner's call stays unanchored). Nothing goes to `todo`/Today hub.
+  Written by `~/investment-dashboard/to_judge.py`; this repo never holds its content.
 - **Book**: latest decision per ticker; money-at-risk bars. **Sizing = loss budget / bad-case fall, capped at
   maxPos** (the user's own framework rule: max-tolerable-loss / downside). Budgets: `settings.lossSpec` (speculative)
   and `settings.lossCore` (core), as % of portfolio; each held decision carries `kind` (spec|core) and `dn` (bad-case
