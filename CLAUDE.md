@@ -63,6 +63,9 @@ no live market data (the user types prices in).
   on or after the post date) ticks it. Ticked ones stay for the day, then go; five open at most, hidden after 28 days. **Judge** opens the idea form with ticker
   and source filled. Name, date and link only: never the claimed upside or Claude's view (the owner's call stays unanchored). Nothing goes to `todo`/Today hub.
   Written by `~/investment-dashboard/to_judge.py`; this repo never holds its content.
+- **Tab badges (v23, owner asked 27 Dec 2026):** a number only for what can be finished now. Today = `todayCount()`: Saturday check items due today or
+  overdue, dated plan steps due, finished cool-offs (never the rule, the lesson, standing warnings or reviews). Review = reviews due. Decide gets a plain dot,
+  not a count, when an open idea's id is not in `ic_tj_seen` (this phone only, not backed up); it clears when the list is on screen. Ideas have no deadline, so no number there.
 - **Book**: latest decision per ticker; money-at-risk bars. **Sizing = loss budget / bad-case fall, capped at
   maxPos** (the user's own framework rule: max-tolerable-loss / downside). Budgets: `settings.lossSpec` (speculative)
   and `settings.lossCore` (core), as % of portfolio; each held decision carries `kind` (spec|core) and `dn` (bad-case
